@@ -1,0 +1,318 @@
+﻿<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Kayıt Ol – Ev Arkadaşım</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Stil -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <style>
+    :root { --bg:#f6f7fb; --brand:#4e73df; --ok:#198754; --warn:#ffb200; --danger:#dc3545; }
+    body{ background:var(--bg) }
+    .card-reg{ max-width:720px; margin: 32px auto; border:0; box-shadow: 0 10px 30px rgba(20,31,56,.08) }
+    .brand{ color:var(--brand) }
+    .strength .progress{ height:8px }
+    .muted{ opacity:.75 }
+    .badge-soft{ background:#eef2ff; color:#2b3a67 }
+    .fieldset-title{ font-size:.92rem; font-weight:600; color:#334; margin-bottom:.35rem; }
+    .help-text{ font-size:.85rem; color:#667; }
+  </style>
+</head>
+<body>
+  <div id="appNav"></div>
+
+  <main class="container">
+    <div class="card card-reg">
+      <div class="card-body p-4 p-md-5">
+        <h1 class="h4 mb-1">Hesap Oluştur</h1>
+        <div class="text-muted mb-4">Evin için doğru kişiyi bulmaya bir adım kaldı.</div>
+
+        <div id="registerAlert" class="alert d-none" role="alert"></div>
+
+        <form id="registerForm" novalidate>
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Ad Soyad</label>
+              <input type="text" name="displayName" class="form-control" placeholder="Ad Soyad" required>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">E-posta</label>
+              <div class="input-group has-validation">
+                <span class="input-group-text"><i class="bi bi-at"></i></span>
+                <input id="email" type="email" name="email" class="form-control"
+                       placeholder="ornek@mail.com" required
+                       pattern="^[^\s@]+@[^\s@]+\.[^\s@]+$" autocomplete="username">
+              </div>
+              <div id="emailHint" class="form-text"></div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label">Şifre</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-shield-lock"></i></span>
+                <input id="password" type="password" name="password" class="form-control"
+                       placeholder="En az 6 karakter" required minlength="6" autocomplete="new-password">
+                <button type="button" class="btn btn-outline-secondary" id="togglePwd"><i class="bi bi-eye"></i></button>
+              </div>
+              <div class="strength mt-2">
+                <div class="d-flex justify-content-between">
+                  <small class="muted">Şifre gücü</small>
+                  <small id="strengthText" class="fw-semibold">—</small>
+                </div>
+                <div class="progress" role="progressbar" aria-label="Password strength">
+                  <div id="strengthBar" class="progress-bar" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label class="form-label">Şifre (tekrar)</label>
+              <input id="confirm" type="password" name="confirmPassword" class="form-control"
+                     placeholder="Şifrenizi tekrar yazın" required minlength="6" autocomplete="new-password">
+            </div>
+
+            <!-- Cinsiyet ve Görünürlük -->
+            <div class="col-12">
+              <div class="fieldset-title">Cinsiyet <span class="text-danger">*</span></div>
+              <div class="d-flex flex-wrap gap-3">
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="gender" id="gFemale" value="female" required>
+                  <label class="form-check-label" for="gFemale">Kadın</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="gender" id="gMale" value="male" required>
+                  <label class="form-check-label" for="gMale">Erkek</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="gender" id="gOther" value="other" required>
+                  <label class="form-check-label" for="gOther">Diğer</label>
+                </div>
+              </div>
+              <div class="form-text">Topluluk güvenliği için cinsiyet seçimi isteğe bağlı değil.</div>
+            </div>
+
+            <div class="col-12">
+              <div id="womenOnlyWrap" class="form-check mt-1 d-none">
+                <input class="form-check-input" type="checkbox" id="womenOnly">
+                <label class="form-check-label" for="womenOnly">
+                  Profilim <strong>sadece kadınlara</strong> görünsün
+                </label>
+              </div>
+              <div class="help-text">Bu seçenek yalnızca “Kadın” seçildiğinde etkinleşir.</div>
+            </div>
+
+            <div class="col-12">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="terms" required>
+                <label class="form-check-label" for="terms">
+                  <span class="text-muted">Kullanım Koşulları’nı kabul ediyorum.</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="col-12 d-grid">
+              <button id="registerBtn" type="submit" class="btn btn-primary btn-lg">
+                <i class="bi bi-person-plus me-1"></i> Kayıt Ol
+              </button>
+            </div>
+
+            <div class="col-12 text-center">
+              <div class="mt-3">
+                Zaten hesabın var mı? <a class="brand fw-semibold" href="login.html">Giriş yap</a>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div class="mt-4 small text-muted">
+          Güvenlik ipucu: <span class="badge-soft px-2 py-1 rounded-2">en az 8 karakter</span>,
+          <span class="badge-soft px-2 py-1 rounded-2">büyük/küçük harf</span>,
+          <span class="badge-soft px-2 py-1 rounded-2">rakam</span> ve
+          <span class="badge-soft px-2 py-1 rounded-2">sembol</span> kullanın.
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Vendor -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Firebase + App Modülleri -->
+  <script type="module" src="js/firebase-init.js"></script>
+  <script type="module" src="js/nav.js"></script>
+
+  <!-- Register Mantığı -->
+  <script type="module">
+    import { auth, db } from './js/firebase-init.js';
+    import {
+      createUserWithEmailAndPassword, updateProfile,
+      fetchSignInMethodsForEmail, sendEmailVerification, signOut
+    } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
+    import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+
+    // ==== Kısa yardımcılar
+    const $  = s => document.querySelector(s);
+    const form  = $('#registerForm');
+    const btn   = $('#registerBtn');
+    const email = $('#email');
+    const pwd   = $('#password');
+    const conf  = $('#confirm');
+    const terms = $('#terms');
+    const emailHint   = $('#emailHint');
+    const strengthBar = $('#strengthBar');
+    const strengthTxt = $('#strengthText');
+    const alertBox = $('#registerAlert');
+    const womenOnlyWrap = $('#womenOnlyWrap');
+    const womenOnlyEl   = $('#womenOnly');
+
+    function showAlert(type, msg){
+      alertBox.className = 'alert alert-' + type;
+      alertBox.textContent = msg;
+      alertBox.classList.remove('d-none');
+      setTimeout(()=> alertBox.classList.add('d-none'), 3500);
+    }
+    function setBusy(v){ btn.disabled = v; btn.innerHTML = v ? '<span class="spinner-border spinner-border-sm me-2"></span>Kaydediliyor…' : '<i class="bi bi-person-plus me-1"></i> Kayıt Ol'; }
+
+    // Şifre gücü (canlı)
+    function scorePassword(p){
+      let s=0;
+      if (!p) return s;
+      const uniq = new Set(p).size; s += Math.min(uniq, 10);
+      if (/[a-z]/.test(p)) s+=5;
+      if (/[A-Z]/.test(p)) s+=5;
+      if (/\d/.test(p))    s+=5;
+      if (/[^A-Za-z0-9]/.test(p)) s+=5;
+      if (p.length>=8) s+=10; if (p.length>=12) s+=10;
+      return Math.min(s, 50);
+    }
+    function renderStrength(){
+      const s = scorePassword(pwd.value);
+      const pct = (s*2);
+      strengthBar.style.width = pct+'%';
+      let t='Zayıf', cls='bg-danger';
+      if (pct>=75){ t='Çok güçlü'; cls='bg-success'; }
+      else if (pct>=50){ t='Güçlü'; cls='bg-info'; }
+      else if (pct>=30){ t='Orta'; cls='bg-warning'; }
+      strengthBar.className = 'progress-bar ' + cls;
+      strengthTxt.textContent = t;
+    }
+    pwd.addEventListener('input', renderStrength);
+    document.getElementById('togglePwd').addEventListener('click', ()=>{
+      pwd.type = (pwd.type==='password' ? 'text' : 'password');
+      document.querySelector('#togglePwd i').className = (pwd.type==='password' ? 'bi bi-eye' : 'bi bi-eye-slash');
+    });
+
+    // E-posta uygunluğu (canlı)
+    let emailTimer = null;
+    email.addEventListener('input', ()=>{
+      emailHint.textContent = '';
+      clearTimeout(emailTimer);
+      emailTimer = setTimeout(async ()=>{
+        const v = email.value.trim();
+        if (!v || !email.checkValidity()) { emailHint.textContent = 'Geçerli bir e-posta yazın.'; return; }
+        try{
+          const methods = await fetchSignInMethodsForEmail(auth, v);
+          if (methods && methods.length){
+            emailHint.innerHTML = '<span class="text-danger">Bu e-posta zaten kayıtlı.</span>';
+          }else{
+            emailHint.innerHTML = '<span class="text-success">Kullanılabilir.</span>';
+          }
+        }catch{ /* sessiz */ }
+      }, 400);
+    });
+
+    // Cinsiyete göre "sadece kadınlara görünür" alanını yönet
+    function getSelectedGender(){
+      const g = document.querySelector('input[name="gender"]:checked');
+      return g ? g.value : null;
+    }
+    function updateWomenOnlyState(){
+      const g = getSelectedGender();
+      const show = (g === 'female');
+      womenOnlyWrap.classList.toggle('d-none', !show);
+      if (!show) { womenOnlyEl.checked = false; }
+    }
+    document.querySelectorAll('input[name="gender"]').forEach(r => {
+      r.addEventListener('change', updateWomenOnlyState);
+    });
+
+    // Form gönderimi
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // Basit doğrulamalar
+      const displayName = form.querySelector('input[name="displayName"]').value.trim();
+      const gender = getSelectedGender();
+
+      if (!displayName) { showAlert('warning','Ad Soyad gerekli.'); return; }
+      if (!gender)      { showAlert('warning','Lütfen cinsiyet seçiniz.'); return; }
+      if (!email.checkValidity()) { showAlert('warning','Geçerli bir e-posta yazın.'); return; }
+      if (pwd.value.length < 6)   { showAlert('warning','Şifre en az 6 karakter olmalı.'); return; }
+      if (pwd.value !== conf.value){ showAlert('warning','Şifreler eşleşmiyor.'); return; }
+      if (!terms.checked){ showAlert('warning','Koşulları kabul etmelisiniz.'); return; }
+
+      const womenOnlyRequested = (gender === 'female') && womenOnlyEl.checked;
+      const profileVisibility = womenOnlyRequested ? 'women_only' : 'public';
+
+      setBusy(true);
+      let cred;
+      try {
+        // 1) Kullanıcıyı oluştur
+        cred = await createUserWithEmailAndPassword(auth, email.value.trim(), pwd.value);
+        if (displayName) await updateProfile(cred.user, { displayName });
+
+        // 2) users/{uid} belgesi
+        try{
+          await setDoc(doc(db, 'users', cred.user.uid), {
+            uid: cred.user.uid,
+            email: cred.user.email,
+            displayName: displayName || null,
+            gender,                               // <-- CİNSİYET
+            womenOnlyProfile: womenOnlyRequested, // <-- Boolean bayrak
+            profileVisibility,                    // <-- 'women_only' | 'public'
+            createdAt: serverTimestamp(),
+            profileCompleted: false,
+            notificationsEnabled: true
+          }, { merge: true });
+        }catch(fsErr){
+          console.warn('users doc yazılamadı:', fsErr);
+        }
+
+        // 3) E-posta doğrulama (opsiyonel)
+        try { await sendEmailVerification(cred.user); } catch(e){}
+
+        // 4) Çıkış → login
+        try { await signOut(auth); } catch(e){}
+        localStorage.setItem('regEmail', email.value.trim());
+        location.href = 'login.html?m=signup_ok';
+
+      } catch (err) {
+        console.error('[REGISTER AUTH ERR]', err);
+        showAlert('danger', mapAuthErr(err?.code, err?.message));
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    function mapAuthErr(code, fallback){
+      switch (code) {
+        case 'auth/invalid-api-key':        return 'Sunucu yapılandırması hatalı (apiKey).';
+        case 'auth/app-not-authorized':     return 'Bu uygulama alan adınız için yetkili değil.';
+        case 'auth/operation-not-allowed':  return 'E-posta/şifre kaydı devre dışı (konsoldan etkinleştirin).';
+        case 'auth/network-request-failed': return 'Ağ bağlantısı yok ya da engellendi.';
+        case 'auth/email-already-in-use':   return 'Bu e-posta adresi zaten kullanılıyor.';
+        case 'auth/invalid-email':          return 'Geçersiz e-posta adresi.';
+        case 'auth/weak-password':          return 'Zayıf şifre: en az 6 karakter olmalı.';
+        default:                            return 'Kayıt başarısız. ' + (fallback || '('+(code||'bilinmeyen hata')+')');
+      }
+    }
+
+    // Sayfa açılışında kontrol et (örn. geri gelindiyse)
+    updateWomenOnlyState();
+  </script>
+</body>
+</html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ev Arkadaşım - Ana Sayfa</title>
+
+  <!-- CSS & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="css/app.css" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet"/>
+
+  <style>
+    :root{
+      --primary:#4e73df;
+      --secondary:#6f42c1;
+      --accent:#36b9cc;
+      --light:#f8f9fc;
+      --dark:#5a5c69;
+      --ink:#1f2a44;
+    }
+    body{ background:#f8f9fc; font-family: "Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:#212529; }
+
+    /* Navbar placeholder */
+    .navbar-gradient{
+      background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%);
+      box-shadow:0 4px 18px rgba(0,0,0,.08);
+    }
+
+    /* HERO */
+    .hero{
+      position:relative; color:#fff; padding:7rem 0; overflow:hidden;
+      background: url('https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat;
+    }
+    .hero::before{
+      content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,.52),rgba(0,0,0,.35));
+    }
+    .hero .inner{ position:relative; z-index:2; }
+    .chip{
+      display:inline-flex; align-items:center; gap:.5rem;
+      background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22);
+      color:#fff; padding:.4rem .8rem; border-radius:999px; font-weight:600; backdrop-filter: blur(6px);
+    }
+    .hero h1{ font-weight:800; letter-spacing:.2px; }
+    .hero p.lead{ font-size:1.125rem; opacity:.95 }
+
+    /* Sections */
+    .section-title{
+      text-align:center; margin-bottom:2rem; position:relative; color:var(--ink);
+    }
+    .section-title::after{
+      content:""; width:90px; height:3px; border-radius:3px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary)); display:block; margin:.75rem auto 0;
+    }
+
+    /* Feature cards */
+    .feature-card{
+      border:0; border-radius:16px; overflow:hidden; height:100%;
+      box-shadow: 0 10px 24px rgba(31,42,68,.08); transition: transform .25s ease, box-shadow .25s ease;
+      background:#fff;
+    }
+    .feature-card:hover{ transform: translateY(-6px); box-shadow:0 16px 32px rgba(31,42,68,.12); }
+    .feature-icon{
+      width:56px; height:56px; display:grid; place-items:center; border-radius:14px;
+      background:linear-gradient(135deg,var(--primary),var(--secondary)); color:#fff; font-size:1.25rem; margin:0 auto 1rem;
+      box-shadow:0 8px 22px rgba(78,115,223,.35);
+    }
+
+    /* Stat */
+    .stat{ text-align:center }
+    .stat .num{ font-size:2.25rem; font-weight:800; color:var(--primary) }
+    .stat .lbl{ font-weight:600; color:var(--dark) }
+
+    /* Legal block */
+    .legal-wrap{
+      background: linear-gradient(90deg, rgba(78,115,223,.08), rgba(111,66,193,.08));
+      border-radius:18px; padding:2rem; box-shadow:0 8px 24px rgba(31,42,68,.06);
+    }
+    .note{ font-size:.9rem; color:#6c757d }
+
+    /* Testimonial */
+    .tcard{ border-left:4px solid var(--primary); background:#fff; border-radius:12px; padding:1.25rem 1.25rem 1.25rem 1rem; box-shadow:0 10px 20px rgba(31,42,68,.06) }
+    .avatar{ width:56px; height:56px; border-radius:50%; object-fit:cover; border:3px solid var(--primary) }
+
+    /* Footer */
+    .footer{
+      background: linear-gradient(90deg, #3a3b45, #2b2c34); color:#fff; padding:2.2rem 0;
+    }
+    .footer a{ color:#fff; opacity:.9; text-decoration:none }
+    .footer a:hover{ opacity:1; text-decoration:underline }
+
+    /* Women-only badge demo */
+    .badge-women{
+      background: #ff78c1; color:#111; font-weight:700; border-radius:999px; padding:.3rem .6rem; font-size:.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="appNav"></div>
+  <script src="cordova.js"></script>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container inner">
+      <div class="row justify-content-center">
+        <div class="col-lg-9 text-center">
+          <div class="d-flex flex-wrap gap-2 justify-content-center mb-3">
+            <span class="chip"><i class="fa-solid fa-user-group"></i> Ev Arkadaşı</span>
+            <span class="chip"><i class="fa-solid fa-briefcase"></i> Part-time İş</span>
+            <span class="chip"><i class="fa-solid fa-couch"></i> 2. El Alım-Satım</span>
+            <span class="chip"><i class="fa-solid fa-scale-balanced"></i> Hukuki Destek</span>
+          </div>
+
+          <h1 class="display-5 mb-3">Güvenle Bul, Güvenle Paylaş: Ev arkadaşı, iş, 2. el ve hukuki destek — hepsi tek platformda.</h1>
+          <p class="lead mb-4">
+            Kadın kullanıcılarımız dilerse ilanlarını <strong>yalnızca kadınlara görünür</strong> kılabilir.
+            Hukuki sıkıntılarda, uzman yönlendirmemizle <strong>ön değerlendirme</strong> alır; gerekirse
+            <strong>avukatla iletişim</strong> kurmanızı kolaylaştırırız.
+          </p>
+
+          <div class="d-flex gap-2 justify-content-center flex-wrap">
+            <a href="login.html" class="btn btn-lg btn-light px-4"><i class="fa-solid fa-rocket me-2"></i>Hemen Başla</a>
+            <a href="login.html" class="btn btn-lg btn-outline-light px-4"><i class="fa-solid fa-eye me-2"></i>İlanları Keşfet</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="py-5 bg-white">
+    <div class="container">
+      <div class="row g-4 text-center">
+        <div class="col-6 col-md-3 stat"><div class="num">1.2K+</div><div class="lbl">Aktif İlan</div></div>
+        <div class="col-6 col-md-3 stat"><div class="num">5.7K+</div><div class="lbl">Kayıtlı Kullanıcı</div></div>
+        <div class="col-6 col-md-3 stat"><div class="num">980+</div><div class="lbl">Başarılı Eşleşme</div></div>
+        <div class="col-6 col-md-3 stat"><div class="num">32</div><div class="lbl">Şehir</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEGAL / HUKUKİ DESTEK -->
+  <section class="py-5">
+    <div class="container">
+      <div class="legal-wrap">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-7">
+            <h2 class="fw-bold mb-3">Kiracı Hakları Yanında: <span style="color:var(--primary)">Hukuki Destek</span></h2>
+            <p class="lead mb-3">
+              Ev sahibiyle anlaşmazlık mı yaşıyorsun? <strong>Ev Arkadaşım</strong>, kiracıların hakları konusunda
+              <strong>hızlı ön değerlendirme</strong> ve yönlendirme sağlar; gerekirse seni avukatla
+              <strong>güvenli şekilde buluşturur</strong>.
+            </p>
+            <ul class="mb-4">
+              <li>⚖️ <strong>Ön değerlendirme</strong> ve kişiye özel yol haritası</li>
+              <li>🧾 <strong>Belge/şablon yönlendirmeleri</strong> (ihtarname, başvuru vb.)</li>
+              <li>🔐 <strong>Gizlilik</strong> ve kişisel verilerin korunması</li>
+            </ul>
+            <a href="login.html" class="btn btn-lg btn-primary"><i class="fa-solid fa-scale-balanced me-2"></i>Hukuki Destek Al</a>
+            <div class="note mt-3">
+              *Bu alan bilgilendirme niteliğindedir; somut olaylar için avukata başvurunuz. Platform, uygun olduğunda
+              avukat iletişimine aracılık edebilir.
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="p-4 bg-white rounded-4 shadow-sm">
+              <h5 class="fw-bold mb-3"><i class="fa-solid fa-shield-halved me-2"></i>Kadınlara Özel Görünürlük</h5>
+              <p class="mb-2">
+                İlanlarını kimin görebileceğine sen karar ver. <span class="badge-women">Yalnızca Kadınlar</span> seçeneği ile
+                daha güvende hisset.
+              </p>
+              <hr>
+              <h6 class="fw-bold">Sık yaşanan konular:</h6>
+              <ul class="mb-0">
+                <li>Haksız kira artışı / depozito iadesi</li>
+                <li>Onarım-bakım yükümlülükleri</li>
+                <li>Tahliye baskısı ve iletişim yönetimi</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>      
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="py-5">
+    <div class="container">
+      <h2 class="section-title">Neler Yapabilirsiniz?</h2>
+      <div class="row g-4">
+        <!-- Ev Arkadaşı -->
+        <div class="col-md-6 col-lg-4">
+          <div class="feature-card card h-100">
+            <div class="card-body text-center p-4">
+              <div class="feature-icon"><i class="fa-solid fa-user-group"></i></div>
+              <h3 class="h5">Ev Arkadaşı Bul</h3>
+              <p class="text-muted mb-3">Uygun profillerle eşleş, filtrele ve hızla iletişime geç.</p>
+              <a href="login.html" class="btn btn-outline-primary">İlanları Gör</a>
+            </div>
+          </div>
+        </div>
+        <!-- 2. El -->
+        <div class="col-md-6 col-lg-4">
+          <div class="feature-card card h-100">
+            <div class="card-body text-center p-4">
+              <div class="feature-icon"><i class="fa-solid fa-couch"></i></div>
+              <h3 class="h5">2. El Alım-Satım</h3>
+              <p class="text-muted mb-3">Temiz ürünler, adil fiyatlar. Güvenli mesajlaşma ile net anlaş.</p>
+              <a href="login.html" class="btn btn-outline-primary">Keşfet</a>
+            </div>
+          </div>
+        </div>
+        <!-- Part-time İş -->
+        <div class="col-md-6 col-lg-4">
+          <div class="feature-card card h-100">
+            <div class="card-body text-center p-4">
+              <div class="feature-icon"><i class="fa-solid fa-briefcase"></i></div>
+              <h3 class="h5">Part-time İş İlanları</h3>
+              <p class="text-muted mb-3">Esnek iş fırsatlarına tek panelden ulaş, hızlı başvur.</p>
+              <a href="login.html" class="btn btn-outline-primary">Fırsatlara Bak</a>
+            </div>
+          </div>
+        </div>
+        <!-- Hukuki Destek -->
+        <div class="col-md-6 col-lg-4">
+          <div class="feature-card card h-100">
+            <div class="card-body text-center p-4">
+              <div class="feature-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+              <h3 class="h5">Hukuki Destek</h3>
+              <p class="text-muted mb-3">Ön değerlendirme, belge yönlendirme ve gerektiğinde avukatla temas.</p>
+              <a href="login.html" class="btn btn-outline-primary">Destek Al</a>
+            </div>
+          </div>
+        </div>
+        <!-- Kadınlara Özel Görünürlük -->
+        <div class="col-md-6 col-lg-4">
+          <div class="feature-card card h-100">
+            <div class="card-body text-center p-4">
+              <div class="feature-icon"><i class="fa-solid fa-venus"></i></div>
+              <h3 class="h5">Kadınlara Özel Görünürlük</h3>
+              <p class="text-muted mb-3">Görünürlük kontrolü tek dokunuş: “Yalnızca kadınlar görsün”.</p>
+              <a href="login.html" class="btn btn-outline-primary">Ayarı Aç</a>
+            </div>
+          </div>
+        </div>
+        <!-- Güven & Gizlilik -->
+        <div class="col-md-6 col-lg-4">
+          <div class="feature-card card h-100">
+            <div class="card-body text-center p-4">
+              <div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div>
+              <h3 class="h5">Güven & Gizlilik</h3>
+              <p class="text-muted mb-3">Doğrulama süreçleri, şikâyet hattı ve etkin moderasyon.</p>
+              <a href="login.html" class="btn btn-outline-primary">Nasıl Çalışır?</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section class="py-5 bg-light">
+    <div class="container">
+      <h2 class="section-title">Kullanıcı Yorumları</h2>
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+          <div class="tcard h-100">
+            <p class="text-muted mb-3">“Kadınlara özel görünürlük sayesinde çok daha rahat hissettim ve hızlıca uyumlu bir ev arkadaşı buldum.”</p>
+            <div class="d-flex align-items-center">
+              <img class="avatar me-3" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80" alt="Ayşe">
+              <div><strong>Ayşe Y.</strong><div class="text-muted small">İstanbul</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="tcard h-100">
+            <p class="text-muted mb-3">“Eski eşyalarımı güvenle sattım; taşınma masrafımın önemli kısmını karşıladım.”</p>
+            <div class="d-flex align-items-center">
+              <img class="avatar me-3" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80" alt="Mehmet">
+              <div><strong>Mehmet K.</strong><div class="text-muted small">Ankara</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <div class="tcard h-100">
+            <p class="text-muted mb-3">“Hukuki destek akışı ile yol haritası netleşti; uygun bir avukatla da bağlantı kurabildim.”</p>
+            <div class="d-flex align-items-center">
+              <img class="avatar me-3" src="https://images.unsplash.com/photo-1567532939604-b6b5b0db1604?auto=format&fit=crop&w=120&q=80" alt="Zeynep">
+              <div><strong>Zeynep A.</strong><div class="text-muted small">İzmir</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APP PROMO -->
+  <section class="py-5 text-white" style="background:linear-gradient(90deg, var(--primary), var(--secondary));">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+          <h2 class="fw-bold mb-3">Mobilde daha hızlı: Bildirim, tek dokunuş başvuru, güvenli mesajlaşma.</h2>
+          <p class="mb-4 opacity-90">Uygulamayı indir, fırsatları ilk sen gör; ilanlarını kolayca yönet.</p>
+          <div class="d-flex gap-3 flex-wrap">
+            <a href="login.html" class="btn btn-light btn-lg"><i class="fa-brands fa-apple me-2"></i>App Store</a>
+            <a href="login.html" class="btn btn-light btn-lg"><i class="fa-brands fa-google-play me-2"></i>Google Play</a>
+          </div>
+        </div>
+        <div class="col-lg-5 text-center">
+          <img class="img-fluid rounded shadow" src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=700&q=80" alt="Uygulama">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <h5 class="fw-bold mb-3">Ev Arkadaşım</h5>
+          <p>Ev arkadaşı, part-time iş ve 2. el alım-satım için güvenli topluluk. Hukuki destek akışıyla yol haritanı birlikte netleştiriyoruz.</p>
+          <div class="d-flex gap-3 mt-3">
+            <a href="#" aria-label="facebook"><i class="fa-brands fa-facebook-f"></i></a>
+            <a href="#" aria-label="twitter"><i class="fa-brands fa-x-twitter"></i></a>
+            <a href="#" aria-label="instagram"><i class="fa-brands fa-instagram"></i></a>
+            <a href="#" aria-label="linkedin"><i class="fa-brands fa-linkedin-in"></i></a>
+          </div>
+        </div>
+        <div class="col-lg-2 col-md-4">
+          <h6 class="fw-bold mb-3">Bağlantılar</h6>
+          <ul class="list-unstyled m-0">
+            <li class="mb-2"><a href="about.html">Hakkımızda</a></li>
+            <li class="mb-2"><a href="#">Kullanım Şartları</a></li>
+            <li class="mb-2"><a href="#">Gizlilik Politikası</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-3 col-md-4">
+          <h6 class="fw-bold mb-3">Hizmetler</h6>
+          <ul class="list-unstyled m-0">
+            <li class="mb-2"><a href="login.html">Ev Arkadaşı</a></li>
+            <li class="mb-2"><a href="login.html">2. El Eşya</a></li>
+            <li class="mb-2"><a href="login.html">Part-time İş</a></li>
+            <li class="mb-2"><a href="login.html">Hukuki Destek</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-3 col-md-4">
+          <h6 class="fw-bold mb-3">Bilgilendirme</h6>
+          <p class="note m-0">
+            Bu sitedeki içerik genel bilgilendirme amaçlıdır; hukuki danışmanlık değildir.
+            Somut uyuşmazlıklarınız için avukata başvurunuz. Platform, uygun olduğunda
+            avukatla iletişim kurmanızı kolaylaştırabilir.
+          </p>
+        </div>
+      </div>
+      <hr class="my-4 border-light-subtle"/>
+      <div class="text-center small">© 2025 Ev Arkadaşım • Tüm hakları saklıdır.</div>
+    </div>
+  </footer>
+
+  <!-- JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module" src="js/firebase-init.js"></script>
+  <script type="module" src="js/nav.js"></script>
+</body>
+</html>

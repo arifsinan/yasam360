@@ -1,0 +1,488 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arama - Ev Arkadaşım</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --primary-color: #4e73df;
+      --secondary-color: #6f42c1;
+      --accent-color: #36b9cc;
+      --light-color: #f8f9fc;
+      --dark-color: #5a5c69;
+    }
+    body {
+      background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f5 100%);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+    }
+    .search-header {
+      background: white;
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+      margin-bottom: 1.5rem;
+    }
+    .search-filters {
+      background: white;
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+      margin-bottom: 1.5rem;
+    }
+    .card {
+      border-radius: 12px;
+      border: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+    .card-img-top {
+      height: 200px;
+      object-fit: cover;
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #6c757d;
+    }
+    .empty-state i {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+      color: #dee2e6;
+    }
+    .skeleton {
+      background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+      background-size: 200% 100%;
+      animation: loading 1.5s infinite;
+      border-radius: 4px;
+    }
+    @keyframes loading {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="appNav"></div>
+
+  <div class="container py-4">
+    <div class="search-header">
+      <h1 class="h4 mb-3">İlan Ara</h1>
+      <div class="input-group">
+        <input type="text"
+               id="searchInput"
+               class="form-control"
+               placeholder="Anahtar kelime ara..."
+               aria-label="Ara"
+               inputmode="search">
+        <button class="btn btn-primary" type="button" id="searchButton">
+          <i class="fas fa-search"></i> Ara
+        </button>
+      </div>
+    </div>
+
+    <div class="search-filters">
+      <div class="row">
+        <div class="col-md-3 mb-2">
+          <label for="cityFilter" class="form-label">Şehir</label>
+          <input type="text" 
+                 id="cityFilter" 
+                 class="form-control" 
+                 placeholder="Şehir ara..."
+                 list="trCities"
+                 autocomplete="on">
+          <datalist id="trCities">
+            <option value="Adana"></option>
+            <option value="Adıyaman"></option>
+            <option value="Afyonkarahisar"></option>
+            <option value="Ağrı"></option>
+            <option value="Amasya"></option>
+            <option value="Ankara"></option>
+            <option value="Antalya"></option>
+            <option value="Artvin"></option>
+            <option value="Aydın"></option>
+            <option value="Balıkesir"></option>
+            <option value="Bilecik"></option>
+            <option value="Bingöl"></option>
+            <option value="Bitlis"></option>
+            <option value="Bolu"></option>
+            <option value="Burdur"></option>
+            <option value="Bursa"></option>
+            <option value="Çanakkale"></option>
+            <option value="Çankırı"></option>
+            <option value="Çorum"></option>
+            <option value="Denizli"></option>
+            <option value="Diyarbakır"></option>
+            <option value="Edirne"></option>
+            <option value="Elazığ"></option>
+            <option value="Erzincan"></option>
+            <option value="Erzurum"></option>
+            <option value="Eskişehir"></option>
+            <option value="Gaziantep"></option>
+            <option value="Giresun"></option>
+            <option value="Gümüşhane"></option>
+            <option value="Hakkari"></option>
+            <option value="Hatay"></option>
+            <option value="Isparta"></option>
+            <option value="Mersin"></option>
+            <option value="İstanbul"></option>
+            <option value="İzmir"></option>
+            <option value="Kars"></option>
+            <option value="Kastamonu"></option>
+            <option value="Kayseri"></option>
+            <option value="Kırklareli"></option>
+            <option value="Kırşehir"></option>
+            <option value="Kocaeli"></option>
+            <option value="Konya"></option>
+            <option value="Kütahya"></option>
+            <option value="Malatya"></option>
+            <option value="Manisa"></option>
+            <option value="Kahramanmaraş"></option>
+            <option value="Mardin"></option>
+            <option value="Muğla"></option>
+            <option value="Muş"></option>
+            <option value="Nevşehir"></option>
+            <option value="Niğde"></option>
+            <option value="Ordu"></option>
+            <option value="Rize"></option>
+            <option value="Sakarya"></option>
+            <option value="Samsun"></option>
+            <option value="Siirt"></option>
+            <option value="Sinop"></option>
+            <option value="Sivas"></option>
+            <option value="Tekirdağ"></option>
+            <option value="Tokat"></option>
+            <option value="Trabzon"></option>
+            <option value="Tunceli"></option>
+            <option value="Şanlıurfa"></option>
+            <option value="Uşak"></option>
+            <option value="Van"></option>
+            <option value="Yozgat"></option>
+            <option value="Zonguldak"></option>
+            <option value="Aksaray"></option>
+            <option value="Bayburt"></option>
+            <option value="Karaman"></option>
+            <option value="Kırıkkale"></option>
+            <option value="Batman"></option>
+            <option value="Şırnak"></option>
+            <option value="Bartın"></option>
+            <option value="Ardahan"></option>
+            <option value="Iğdır"></option>
+            <option value="Yalova"></option>
+            <option value="Karabük"></option>
+            <option value="Kilis"></option>
+            <option value="Osmaniye"></option>
+            <option value="Düzce"></option>
+          </datalist>
+        </div>
+        <div class="col-md-3 mb-2">
+          <label for="priceFilter" class="form-label">Maksimum Fiyat</label>
+          <select class="form-select" id="priceFilter">
+            <option value="">Tüm Fiyatlar</option>
+            <option value="1000">1000 TL</option>
+            <option value="2000">2000 TL</option>
+            <option value="3000">3000 TL</option>
+            <option value="5000">5000 TL</option>
+          </select>
+        </div>
+        <div class="col-md-3 mb-2">
+          <label for="typeFilter" class="form-label">İlan Türü</label>
+          <select class="form-select" id="typeFilter">
+            <option value="">Tüm İlanlar</option>
+            <option value="listings">Ev Arkadaşı</option>
+            <option value="secondhand_posts">2. El Eşya</option>
+          </select>
+        </div>
+        <div class="col-md-3 mb-2">
+          <label for="sortFilter" class="form-label">Sırala</label>
+          <select class="form-select" id="sortFilter">
+            <option value="newest">En Yeniler</option>
+            <option value="oldest">En Eskiler</option>
+            <option value="priceLow">Fiyat (Düşük-Yüksek)</option>
+            <option value="priceHigh">Fiyat (Yüksek-Düşük)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="searchResults">
+      <div class="empty-state">
+        <i class="fas fa-search"></i>
+        <h5>Arama yapın</h5>
+        <p>Aramak istediğiniz kelimeyi yazın ve sonuçları görün</p>
+      </div>
+    </div>
+
+    <div id="loadingIndicator" class="text-center py-4 d-none">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Yükleniyor...</span>
+      </div>
+      <p class="mt-2">Aranıyor...</p>
+    </div>
+
+    <div id="errorState" class="alert alert-danger d-none" role="alert">
+      <i class="fas fa-exclamation-triangle me-2"></i>
+      <span id="errorMessage"></span>
+      <button type="button" class="btn btn-sm btn-outline-danger ms-2" id="retryButton">Tekrar Dene</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module" src="js/firebase-init.js"></script>
+  <script type="module" src="js/nav.js"></script>
+  <script type="module">
+    import { auth, db } from './js/firebase-init.js';
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
+    import {
+      collection, query, where, orderBy, getDocs,
+      limit, startAfter, doc, getDoc
+    } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+
+    let currentUser = null;
+    let lastVisible = null;
+    let isSearching = false;
+    let currentSearchTerm = '';
+
+    // DOM elementleri
+    const searchInput   = document.getElementById('searchInput');
+    const searchButton  = document.getElementById('searchButton');
+    const searchResults = document.getElementById('searchResults');
+    const loadingIndicator = document.getElementById('loadingIndicator');
+    const errorState    = document.getElementById('errorState');
+    const errorMessage  = document.getElementById('errorMessage');
+    const retryButton   = document.getElementById('retryButton');
+    const cityFilter    = document.getElementById('cityFilter');
+    const priceFilter   = document.getElementById('priceFilter');
+    const typeFilter    = document.getElementById('typeFilter');
+    const sortFilter    = document.getElementById('sortFilter');
+
+    // Hata göster
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorState.classList.remove('d-none');
+      loadingIndicator.classList.add('d-none');
+    }
+    function hideError() {
+      errorState.classList.add('d-none');
+    }
+    function showLoading() {
+      loadingIndicator.classList.remove('d-none');
+      hideError();
+    }
+    function hideLoading() {
+      loadingIndicator.classList.add('d-none');
+    }
+    function showEmptyState(message = 'Sonuç bulunamadı') {
+      searchResults.innerHTML = `
+        <div class="empty-state">
+          <i class="fas fa-search"></i>
+          <h5>${message}</h5>
+          <p>Farklı bir arama terimi deneyin</p>
+        </div>`;
+    }
+    function showSkeleton() {
+      searchResults.innerHTML = `
+        <div class="row">
+          ${Array.from({ length: 8 }).map(() => `
+            <div class="col-md-3 mb-4">
+              <div class="card">
+                <div class="skeleton card-img-top" style="height: 200px;"></div>
+                <div class="card-body">
+                  <div class="skeleton" style="height: 20px; width: 80%; margin-bottom: 10px;"></div>
+                  <div class="skeleton" style="height: 16px; width: 60%;"></div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
+    // İlan kartı
+    function createListingCard(listing, id, type) {
+      const isSecond = (type === 'secondhand_posts');
+      const detailPage = isSecond ? 'secondhand-detail.html' : 'listing-detail.html';
+      return `
+        <div class="col-md-3 mb-4">
+          <div class="card h-100">
+            <img src="${listing.photoURL || listing.cover || (listing.images && listing.images[0]) || 'https://picsum.photos/800/600'}"
+                 class="card-img-top" alt="${listing.title || 'İlan'}"
+                 onerror="this.src='https://picsum.photos/800/600'">
+            <div class="card-body">
+              <h5 class="card-title">${listing.title || 'İlansız Başlık'}</h5>
+              <p class="card-text text-muted">
+                <i class="fas fa-map-marker-alt"></i>
+                ${listing.city || ''}${listing.district ? ', ' + listing.district : ''}
+              </p>
+              ${listing.price ? `<p class="card-text fw-bold">${listing.price} ₺</p>` : ''}
+            </div>
+            <div class="card-footer bg-white">
+              <a href="${detailPage}?id=${id}" class="btn btn-primary w-100">
+                <i class="fas fa-info-circle"></i> Detay
+              </a>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // Arama
+    async function performSearch(searchTerm, filters = {}, reset = true) {
+      if (isSearching) return;
+
+      isSearching = true;
+      showLoading();
+      hideError();
+
+      if (reset) {
+        lastVisible = null;
+        showSkeleton();
+      }
+
+      try {
+        let listingsQuery;
+        const collectionName = filters.type || 'listings';
+        const searchTermLower = (searchTerm || '').toLowerCase();
+        const cityTerm = (filters.city || '').toLowerCase();
+
+        // Temel sorgu + filtreler
+        const queries = [collection(db, collectionName)];
+        
+        // Şehir filtresi (eğer varsa)
+        if (cityTerm) {
+          queries.push(where('city', '>=', cityTerm));
+          queries.push(where('city', '<=', cityTerm + '\uf8ff'));
+        }
+        
+        if (filters.maxPrice) queries.push(where('price', '<=', parseInt(filters.maxPrice)));
+
+        // Sıralama
+        let orderField = 'createdAt';
+        let orderDirection = 'desc';
+        switch (filters.sort) {
+          case 'oldest': orderDirection = 'asc'; break;
+          case 'priceLow': orderField = 'price'; orderDirection = 'asc'; break;
+          case 'priceHigh': orderField = 'price'; orderDirection = 'desc'; break;
+        }
+        queries.push(orderBy(orderField, orderDirection));
+        queries.push(limit(12));
+        if (lastVisible && !reset) queries.push(startAfter(lastVisible));
+
+        listingsQuery = query(...queries);
+
+        const querySnapshot = await getDocs(listingsQuery);
+
+        if (querySnapshot.empty && reset) {
+          showEmptyState('Aramanızla eşleşen sonuç bulunamadı');
+          hideLoading(); isSearching = false; return;
+        }
+
+        // İstemci tarafı eşleştirme (başlık/açıklama/şehir/ilçe)
+        const filteredResults = [];
+        querySnapshot.forEach((doc) => {
+          const data = doc.data();
+          const matchesSearch =
+            !searchTerm ||
+            (data.title && data.title.toLowerCase().includes(searchTermLower)) ||
+            (data.description && data.description.toLowerCase().includes(searchTermLower)) ||
+            (data.city && data.city.toLowerCase().includes(searchTermLower)) ||
+            (data.district && data.district.toLowerCase().includes(searchTermLower));
+          
+          const matchesCity = !cityTerm || 
+            (data.city && data.city.toLowerCase().includes(cityTerm));
+          
+          if (matchesSearch && matchesCity) filteredResults.push({ id: doc.id, data, type: collectionName });
+        });
+
+        if (!querySnapshot.empty) lastVisible = querySnapshot.docs[querySnapshot.docs.length - 1];
+
+        if (filteredResults.length === 0 && reset) {
+          showEmptyState('Aramanızla eşleşen sonuç bulunamadı');
+        } else if (filteredResults.length > 0) {
+          if (reset) searchResults.innerHTML = '<div class="row"></div>';
+          const resultsHTML = filteredResults.map(item =>
+            createListingCard(item.data, item.id, item.type)
+          ).join('');
+          const row = searchResults.querySelector('.row');
+          if (reset) row.innerHTML = resultsHTML; else row.innerHTML += resultsHTML;
+
+          // Daha Fazla Yükle
+          if (querySnapshot.docs.length === 12) {
+            const moreHtml = `
+              <div class="col-12 text-center mt-4">
+                <button id="loadMore" class="btn btn-outline-primary">Daha Fazla Yükle</button>
+              </div>`;
+            row.insertAdjacentHTML('afterend', moreHtml);
+            document.getElementById('loadMore').addEventListener('click', () => {
+              performSearch(currentSearchTerm, filters, false);
+            });
+          }
+        }
+
+        hideLoading();
+        isSearching = false;
+      } catch (error) {
+        console.error('Arama hatası:', error);
+        showError('Arama yapılırken bir hata oluştu: ' + error.message);
+        hideLoading();
+        isSearching = false;
+      }
+    }
+
+    // Eventler
+    searchButton.addEventListener('click', () => {
+      const searchTerm = searchInput.value.trim();
+      currentSearchTerm = searchTerm;
+      const filters = {
+        city: cityFilter.value,
+        maxPrice: priceFilter.value,
+        type: typeFilter.value,
+        sort: sortFilter.value
+      };
+      performSearch(searchTerm, filters, true);
+    });
+    
+    searchInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') searchButton.click();
+    });
+    
+    cityFilter.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') searchButton.click();
+    });
+
+    retryButton.addEventListener('click', () => {
+      const filters = {
+        city: cityFilter.value,
+        maxPrice: priceFilter.value,
+        type: typeFilter.value,
+        sort: sortFilter.value
+      };
+      performSearch(currentSearchTerm, filters, true);
+    });
+
+    [cityFilter, priceFilter, typeFilter, sortFilter].forEach(filter => {
+      filter.addEventListener('change', () => {
+        if (currentSearchTerm || cityFilter.value) {
+          const filters = {
+            city: cityFilter.value,
+            maxPrice: priceFilter.value,
+            type: typeFilter.value,
+            sort: sortFilter.value
+          };
+          performSearch(currentSearchTerm, filters, true);
+        }
+      });
+    });
+
+    onAuthStateChanged(auth, (user) => { currentUser = user; });
+  </script>
+</body>
+</html>

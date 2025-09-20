@@ -1,0 +1,6 @@
+﻿<!doctype html><meta charset="utf-8">
+<script>
+  const p=new URLSearchParams(location.search);
+  const id=p.get('id');
+  location.replace('edit.html?kind=secondhand&id='+encodeURIComponent(id));
+</script>

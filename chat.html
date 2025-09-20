@@ -1,0 +1,1018 @@
+﻿<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Sohbet – Ev Arkadaşım</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Stil -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+  <style>
+    :root {
+      --primary: #7E57C2;
+      --primary-light: #B39DDB;
+      --primary-dark: #5E35B1;
+      --secondary: #26A69A;
+      --background: #F5F7FB;
+      --surface: #FFFFFF;
+      --text-primary: #333333;
+      --text-secondary: #666666;
+      --bubble-me: #7E57C2;
+      --bubble-other: #E8EAF6;
+      --input-bg: #F0F2F5;
+    }
+
+    body {
+      background: var(--background);
+      min-height: 100vh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      margin: 0;
+    }
+
+    .chat-container {
+      flex: 1;
+      display: flex;
+      width: 100%;
+      height: 100vh;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    /* Sohbet listesi */
+    .chat-list {
+      width: 320px;
+      border-right: 1px solid rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+    }
+    .chat-list-header {
+      padding: 12px 16px;
+      background: var(--primary);
+      color: white;
+      flex-shrink: 0;
+    }
+    .search-container {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 6px 12px;
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+    }
+    .search-container i { margin-right: 8px; font-size: 14px; }
+    .search-container input {
+      background: transparent; border: none; color: white; width: 100%; font-size: 14px;
+    }
+    .search-container input::placeholder { color: rgba(255,255,255,0.7); }
+    .search-container input:focus { outline: none; }
+    .chat-list-items { flex: 1; overflow-y: auto; }
+    .chat-item {
+      display: flex; align-items: center; padding: 10px 12px; cursor: pointer;
+      border-bottom: 1px solid rgba(0,0,0,0.05); transition: background .2s;
+      position: relative;
+    }
+    .chat-item:hover { background: #F5F5F5; }
+    .chat-item.active { background: #E3F2FD; }
+    .chat-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; margin-right: 10px; border: 2px solid var(--primary-light); }
+    .chat-info { flex: 1; min-width: 0; }
+    .chat-name { font-weight: 600; margin-bottom: 2px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-preview { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-meta { text-align: right; flex-shrink: 0; margin-left: 8px; }
+    .chat-time { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; white-space: nowrap; }
+    
+    /* Sohbet öğesi silme butonu */
+    .chat-item-delete {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid #ddd;
+      color: #ff4444;
+      cursor: pointer;
+      font-size: 12px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .chat-item:hover .chat-item-delete {
+      opacity: 1;
+    }
+    .chat-item-delete:hover {
+      background: #ff4444;
+      color: white;
+    }
+
+    /* Sohbet alanı */
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding-bottom: 1cm; /* ilk açılışta biraz yukarıda dursun */
+      position: relative;  /* fixed fallback için referans */
+      background: var(--surface);
+    }
+    .chat-header {
+      padding: 10px 16px;
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+      display: flex; align-items: center;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .chat-header-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; margin-right: 10px; }
+    .chat-header-info { flex: 1; }
+    .chat-header-name { font-weight: 600; font-size: 16px; }
+
+    /* Mesajlar */
+    .messages-container {
+      flex: 1;
+      padding: 12px 16px;
+      overflow-y: auto;
+      background: #F9F9F9;
+      display: flex;
+      flex-direction: column;
+      scroll-behavior: smooth; /* yumuşak kaydırma */
+      overscroll-behavior: contain;
+      padding-bottom: calc(env(safe-area-inset-bottom) + 84px); /* runtime'da da güncelliyoruz */
+    }
+    .message-row { 
+      display: flex; 
+      margin-bottom: 10px; 
+      position: relative;
+    }
+    .message-row.me { justify-content: flex-end; }
+    .message-row.other { justify-content: flex-start; }
+    .message-bubble { 
+      max-width: 70%; 
+      padding: 10px 14px; 
+      border-radius: 18px; 
+      position: relative; 
+      transition: background-color 0.2s;
+    }
+    .message-bubble.me { 
+      background: var(--bubble-me); 
+      color: #fff; 
+      border-bottom-right-radius: 4px; 
+    }
+    .message-bubble.other { 
+      background: var(--bubble-other); 
+      color: var(--text-primary); 
+      border-bottom-left-radius: 4px; 
+    }
+    .message-time { 
+      font-size: 10px; 
+      margin-top: 4px; 
+      opacity: .8; 
+      text-align: right; 
+    }
+    .message-bubble.other .message-time { text-align: left; }
+    
+    /* Mesaj silme butonu */
+    .message-actions {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 5;
+    }
+    .message-row.me .message-actions {
+      right: calc(100% + 8px);
+    }
+    .message-row.other .message-actions {
+      left: calc(100% + 8px);
+    }
+    .message-row:hover .message-actions {
+      opacity: 1;
+    }
+    .btn-delete-msg {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid #ddd;
+      color: #ff4444;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-delete-msg:hover {
+      background: #ff4444;
+      color: white;
+    }
+    
+    .day-divider { text-align: center; margin: 14px 0; position: relative; }
+    .day-divider span {
+      background: #E0E0E0; padding: 4px 10px; border-radius: 12px; font-size: 11px; color: var(--text-secondary);
+    }
+
+    /* Mesaj yazma – varsayılan sticky */
+    .message-input-container {
+      padding: 12px 16px;
+      background: var(--surface);
+      border-top: 1px solid rgba(0,0,0,0.08);
+      flex-shrink: 0;
+      position: sticky; bottom: 0;
+      padding-bottom: calc(env(safe-area-inset-bottom));
+      will-change: transform;
+      z-index: 10;
+      box-shadow: 0 -6px 18px rgba(0,0,0,.06);
+    }
+
+    /* Klavye açıkken/fallback'te fixed moda geçebilsin */
+    .message-input-container.fixed-mode {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      margin: 0 auto;
+      z-index: 30;
+    }
+
+    .input-group {
+      background: var(--input-bg);
+      border-radius: 20px;
+      padding: 6px 12px;
+      display: flex; align-items: center;
+    }
+    .message-input {
+      flex: 1; border: none; background: transparent; resize: none; padding: 6px 0; max-height: 120px; font-size: 14px;
+    }
+    .message-input:focus { outline: none; }
+    .send-button {
+      background: var(--primary); color: #fff; border: none; border-radius: 50%;
+      width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; margin-left: 8px; flex-shrink: 0;
+    }
+
+    /* Boş durum */
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;
+      text-align: center; color: var(--text-secondary); padding: 20px;
+    }
+    .empty-state i { font-size: 48px; margin-bottom: 12px; color: var(--primary-light); }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .chat-list { width: 100%; display: none; }
+      .chat-list.active { display: flex; }
+      .chat-area { display: none; }
+      .chat-area.active { display: flex; }
+      .back-button { display: block !important; margin-right: 10px; }
+      .message-actions {
+        opacity: 1; /* Mobilde her zaman göster */
+      }
+      .chat-item-delete {
+        opacity: 1; /* Mobilde her zaman göster */
+      }
+    }
+
+    .banner-blocked {
+      background: #fff3f3;
+      border-bottom: 1px solid rgba(220,0,0,.15);
+      color: #a32020;
+      padding: 8px 16px;
+      font-size: 13px;
+    }
+    .composer-disabled .message-input { opacity:.6; pointer-events:none; }
+    .composer-disabled .send-button { opacity:.6; pointer-events:none; }
+
+  </style>
+</head>
+<body>
+  <div id="appNav"></div>
+
+  <div class="chat-container">
+    <!-- Sohbet Listesi -->
+    <div class="chat-list active" id="chatListPanel">
+      <div class="chat-list-header">
+        <h5 class="mb-0">Sohbetler</h5>
+        <div class="search-container">
+          <i class="bi bi-search"></i>
+          <input type="text" placeholder="Ara..." id="searchChats">
+        </div>
+      </div>
+      <div class="chat-list-items" id="chatList"></div>
+    </div>
+
+    <!-- Sohbet Alanı -->
+    <div class="chat-area active" id="chatAreaPanel">
+      <div class="chat-header">
+        <button class="btn btn-sm btn-outline-secondary back-button d-none" id="backButton">
+          <i class="bi bi-arrow-left"></i>
+        </button>
+        <img src="https://ui-avatars.com/api/?name=Kullanıcı&background=7E57C2&color=fff" class="chat-header-avatar" id="otherAvatar" alt="Kullanıcı">
+        <div class="chat-header-info">
+          <div class="chat-header-name" id="otherName">Sohbet</div>
+        </div>
+        <div class="ms-auto d-flex align-items-center gap-2" id="chatHeaderActions">
+          <span class="badge rounded-pill text-bg-secondary d-none" id="blockStatus"></span>
+          <button class="btn btn-sm btn-outline-danger" id="blockBtn" title="Kullanıcıyı engelle">
+            <i class="bi bi-person-slash"></i> Engelle
+          </button>
+          <button class="btn btn-sm btn-outline-danger" id="deleteConversationBtn" title="Tüm konuşmayı sil">
+            <i class="bi bi-trash"></i> Konuşmayı Sil
+          </button>
+        </div>
+      </div>
+
+      <div class="messages-container" id="msgs">
+        <div class="empty-state" id="emptyChatState">
+          <i class="bi bi-chat-dots"></i>
+          <h5>Henüz mesaj yok</h5>
+          <p>Bir sohbet başlatmak için mesaj yazmaya başla</p>
+        </div>
+      </div>
+
+      <div class="message-input-container" id="composer">
+        <div class="input-group">
+          <textarea class="message-input" id="text" rows="1" placeholder="Bir mesaj yazın..."></textarea>
+          <button class="send-button" id="sendBtn" aria-label="Gönder"><i class="bi bi-send"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vendor -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Firebase + App Modülleri -->
+  <script type="module" src="js/firebase-init.js"></script>
+  <script type="module" src="js/nav.js"></script>
+  <script type="module" src="js/auth-guard.js"></script>
+
+  <!-- Chat mantığı -->
+  <script type="module">
+    import { auth, db } from './js/firebase-init.js';
+    import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js';
+    import {
+      doc, getDoc, setDoc, updateDoc,
+      collection, addDoc, onSnapshot, query, where,
+      serverTimestamp, orderBy, limit, deleteDoc,
+      writeBatch, getDocs
+    } from 'https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js';
+
+    // ====== Yardımcılar
+    const qs = (s) => document.querySelector(s);
+    function esc(s){ const d=document.createElement('div'); d.innerText=String(s||''); return d.innerHTML; }
+    function fmtTime(ts){ const d=ts?.toDate?ts.toDate():new Date(); return d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}); }
+    function fmtDateKey(ts){ const d=ts?.toDate?ts.toDate():new Date(); return d.toISOString().slice(0,10); }
+    function fmtDateHuman(ts){ const d=ts?.toDate?ts.toDate():new Date(); return d.toLocaleDateString('tr-TR',{weekday:'long',day:'2-digit',month:'long'}); }
+
+    const params = new URLSearchParams(location.search);
+    const otherUidParam = params.get('uid');
+    let threadId = params.get('thread');
+
+    // UI el'leri
+    const msgsEl   = qs('#msgs');
+    const textEl   = qs('#text');
+    const sendBtn  = qs('#sendBtn');
+    const otherNameEl = qs('#otherName');
+    const chatList = qs('#chatList');
+    const emptyChatState = qs('#emptyChatState');
+    const backButton = qs('#backButton');
+    const chatListPanel = qs('#chatListPanel');
+    const chatAreaPanel = qs('#chatAreaPanel');
+    const composerEl = qs('#composer');
+    const deleteConversationBtn = qs('#deleteConversationBtn');
+
+    // ==== Dibe yumuşak kaydırma; sadece alta yakınsan gelen mesaja kay
+    function nearBottom(el, threshold=120){
+      return (el.scrollHeight - el.scrollTop - el.clientHeight) < threshold;
+    }
+    function smoothScrollToBottom(force=false){
+      if (!msgsEl) return;
+      if (force || nearBottom(msgsEl)) {
+        msgsEl.scrollTo({ top: msgsEl.scrollHeight, behavior: 'smooth' });
+      }
+    }
+
+    // ==== Alt boşluğu dinamik ayarla (composer + keyboard)
+    function setMessagesBottomPadding(pixels){
+      msgsEl.style.paddingBottom = Math.max(84, pixels) + 'px';
+    }
+
+    // ===== Klavye/viewport uyarlaması
+    function attachKeyboardAvoidance(){
+      const vv = window.visualViewport;
+
+      // Fallback fixed-mod: bazı Android/iOS webview'larda visualViewport yok
+      let fallbackTimer = null;
+      function enterFixedMode(){
+        // composer'ı chat alanına hizalayarak sabitle
+        const r = chatAreaPanel.getBoundingClientRect();
+        composerEl.classList.add('fixed-mode');
+        composerEl.style.left = r.left + 'px';
+        composerEl.style.right = (document.documentElement.clientWidth - r.right) + 'px';
+        composerEl.style.bottom = '0px';
+        setMessagesBottomPadding(composerEl.offsetHeight + 16);
+      }
+      function leaveFixedMode(){
+        composerEl.classList.remove('fixed-mode');
+        composerEl.style.left = '';
+        composerEl.style.right = '';
+        composerEl.style.bottom = '';
+        setMessagesBottomPadding(composerEl.offsetHeight + 16);
+      }
+
+      if (vv) {
+        const onVVChange = () => {
+          const keyboardOffset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+          // Sticky modda yukarı taşı
+          composerEl.style.transform = keyboardOffset ? `translateY(-${keyboardOffset}px)` : '';
+          const pad = composerEl.offsetHeight + keyboardOffset + 16;
+          setMessagesBottomPadding(pad);
+          if (document.activeElement === textEl) {
+            smoothScrollToBottom(true);
+          }
+        };
+        vv.addEventListener('resize', onVVChange);
+        vv.addEventListener('scroll', onVVChange);
+        window.addEventListener('orientationchange', onVVChange);
+        onVVChange();
+
+      } else {
+        // Görsel viewport yoksa: odak varken fixed moda geç, yoksa çık
+        const onResizeFallback = () => {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = setTimeout(()=>{
+            if (document.activeElement === textEl) {
+              enterFixedMode();
+              smoothScrollToBottom(true);
+            } else {
+              leaveFixedMode();
+            }
+          }, 50);
+        };
+        window.addEventListener('resize', onResizeFallback);
+        window.addEventListener('scroll', onResizeFallback, true);
+        textEl.addEventListener('focus', () => { enterFixedMode(); smoothScrollToBottom(true); });
+        textEl.addEventListener('blur',  () => { leaveFixedMode(); });
+        // İlk yüklemede pad ayarla
+        setMessagesBottomPadding(composerEl.offsetHeight + 16);
+      }
+
+      // Her boyut değişiminde pad'i güncelle
+      const ro = new ResizeObserver(()=> setMessagesBottomPadding(composerEl.offsetHeight + 16));
+      ro.observe(composerEl);
+    }
+
+    // Yazarken alan otomatik büyüsün ve dibe yakınsak aşağıda kal
+    textEl.addEventListener('input', function(){
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+      setMessagesBottomPadding(composerEl.offsetHeight + 16);
+      smoothScrollToBottom(false);
+    });
+    // Odak alır almaz dibe kay ve pad güncelle
+    textEl.addEventListener('focus', () => {
+      setMessagesBottomPadding(composerEl.offsetHeight + 16);
+      setTimeout(()=>smoothScrollToBottom(true), 0);
+    });
+
+
+    // ==== Engelleme Mantığı ====
+    let blockState = 'none'; // 'none' | 'blockedByMe' | 'blockedMe'
+    let myBlockDocUnsub = null;
+    let otherBlockDocUnsub = null;
+    let otherUidCurrent = null;
+
+    const blockBtn = qs('#blockBtn');
+    const blockStatus = qs('#blockStatus');
+
+    function setComposerDisabled(disabled, reason=''){
+      if (disabled) {
+        composerEl.classList.add('composer-disabled');
+        textEl.disabled = true;
+        sendBtn.disabled = true;
+        if (reason) textEl.placeholder = reason;
+      } else {
+        composerEl.classList.remove('composer-disabled');
+        textEl.disabled = false;
+        sendBtn.disabled = false;
+        textEl.placeholder = 'Bir mesaj yazın...';
+      }
+    }
+
+    function updateBlockUI(){
+      if (!blockBtn || !blockStatus) return;
+      if (blockState === 'blockedByMe') {
+        blockBtn.classList.remove('btn-outline-danger');
+        blockBtn.classList.add('btn-outline-secondary');
+        blockBtn.innerHTML = '<i class="bi bi-person-check"></i> Engeli Kaldır';
+        blockStatus.textContent = 'Engellendi';
+        blockStatus.classList.remove('d-none','text-bg-secondary');
+        blockStatus.classList.add('text-bg-danger');
+        setComposerDisabled(true, 'Bu kullanıcıyı engellediniz');
+      } else if (blockState === 'blockedMe') {
+        blockBtn.classList.add('btn-outline-secondary');
+        blockBtn.classList.remove('btn-outline-danger');
+        blockBtn.innerHTML = '<i class="bi bi-slash-circle"></i> Engellendi';
+        blockBtn.disabled = true;
+        blockStatus.textContent = 'Sizi engellemiş';
+        blockStatus.classList.remove('d-none','text-bg-secondary');
+        blockStatus.classList.add('text-bg-warning');
+        setComposerDisabled(true, 'Bu kullanıcı sizi engellemiş');
+      } else {
+        blockBtn.disabled = false;
+        blockBtn.classList.add('btn-outline-danger');
+        blockBtn.classList.remove('btn-outline-secondary');
+        blockBtn.innerHTML = '<i class="bi bi-person-slash"></i> Engelle';
+        blockStatus.classList.add('d-none');
+        setComposerDisabled(false);
+      }
+    }
+
+    async function toggleBlock(myUid, otherUid){
+      if (!myUid || !otherUid) return;
+      const myDocId = `${myUid}_${otherUid}`;
+      const ref = doc(db, 'blocks', myDocId);
+      try {
+        if (blockState === 'blockedByMe') {
+          await deleteDoc(ref);
+          blockState = 'none';
+        } else {
+          await setDoc(ref, {
+            blocker: myUid,
+            blocked: otherUid,
+            createdAt: serverTimestamp()
+          }, { merge: true });
+          blockState = 'blockedByMe';
+        }
+        updateBlockUI();
+      } catch (e) {
+        console.error('Engelleme hatası:', e);
+        alert('İşlem başarısız: ' + e.message);
+      }
+    }
+
+    function watchBlocks(myUid, otherUid){
+      if (myBlockDocUnsub) { myBlockDocUnsub(); myBlockDocUnsub = null; }
+      if (otherBlockDocUnsub) { otherBlockDocUnsub(); otherBlockDocUnsub = null; }
+      if (!myUid || !otherUid) return;
+
+      const myDocId = `${myUid}_${otherUid}`;
+      const otherDocId = `${otherUid}_${myUid}`;
+
+      myBlockDocUnsub = onSnapshot(doc(db,'blocks', myDocId), (snap) => {
+        const prev = blockState;
+        if (snap.exists()) blockState = 'blockedByMe';
+        else blockState = (prev === 'blockedMe') ? 'blockedMe' : 'none';
+        updateBlockUI();
+      });
+
+      otherBlockDocUnsub = onSnapshot(doc(db,'blocks', otherDocId), (snap) => {
+        const prev = blockState;
+        if (snap.exists()) blockState = 'blockedMe';
+        else blockState = (prev === 'blockedByMe') ? 'blockedByMe' : 'none';
+        updateBlockUI();
+      });
+    }
+
+    blockBtn?.addEventListener('click', () => {
+      if (!auth.currentUser || !otherUidCurrent) return;
+      toggleBlock(auth.currentUser.uid, otherUidCurrent);
+    });
+
+
+    async function loadOtherProfile(uid) {
+      if (!uid) return;
+      try {
+        const snap = await getDoc(doc(db, 'users', uid));
+        if (snap.exists()) {
+          const u = snap.data();
+          if (u.displayName) otherNameEl.textContent = u.displayName;
+          if (u.photoURL) {
+            const img = qs('#otherAvatar');
+            img.src = u.photoURL;
+            img.alt = u.displayName || 'Kullanıcı';
+          }
+        }
+      } catch (e) {
+        console.warn('Profil yüklenirken hata:', e);
+      }
+    }
+
+    // Gün ayırıcı
+    let lastDayKey = null;
+    function maybeDaySeparator(ts) {
+      const k = fmtDateKey(ts);
+      if (k !== lastDayKey) {
+        lastDayKey = k;
+        const sep = document.createElement('div');
+        sep.className = 'day-divider';
+        sep.innerHTML = `<span>${fmtDateHuman(ts)}</span>`;
+        msgsEl.appendChild(sep);
+      }
+    }
+
+    // Mesaj silme fonksiyonu
+    async function deleteMessage(messageId) {
+      if (!confirm('Bu mesajı silmek istediğinize emin misiniz?')) return;
+      
+      try {
+        const messageRef = doc(db, 'threads', threadId, 'messages', messageId);
+        await deleteDoc(messageRef);
+        console.log('Mesaj silindi');
+      } catch (error) {
+        console.error('Mesaj silinemedi:', error);
+        alert('Mesaj silinirken bir hata oluştu: ' + error.message);
+      }
+    }
+
+    // Tüm konuşmayı silme fonksiyonu
+    async function deleteEntireConversation() {
+      if (!confirm('Tüm konuşmayı silmek istediğinize emin misiniz? Bu işlem geri alınamaz!')) return;
+      
+      try {
+        // 1. Tüm mesajları sil
+        const messagesQuery = query(collection(db, 'threads', threadId, 'messages'));
+        const messagesSnapshot = await getDocs(messagesQuery);
+        
+        const batch = writeBatch(db);
+        messagesSnapshot.forEach((doc) => {
+          batch.delete(doc.ref);
+        });
+        
+        // 2. Thread'i sil
+        const threadRef = doc(db, 'threads', threadId);
+        batch.delete(threadRef);
+        
+        // 3. Kullanıcı thread referanslarını sil
+        const myThreadRef = doc(db, 'users', auth.currentUser.uid, 'threads', threadId);
+        batch.delete(myThreadRef);
+        
+        const otherThreadRef = doc(db, 'users', otherUidCurrent, 'threads', threadId);
+        batch.delete(otherThreadRef);
+        
+        await batch.commit();
+        
+        // 4. Sohbet listesine yönlendir
+        alert('Konuşma başarıyla silindi');
+        window.location.href = 'chat.html';
+      } catch (error) {
+        console.error('Konuşma silinirken hata:', error);
+        alert('Konuşma silinirken bir hata oluştu: ' + error.message);
+      }
+    }
+
+    // Sohbet öğesini silme fonksiyonu
+    async function deleteChatItem(threadId, userId) {
+      if (!confirm('Bu sohbeti silmek istediğinize emin misiniz? Mesajlar kalıcı olarak silinecektir.')) return;
+      
+      try {
+        // Kullanıcının thread referansını sil
+        const userThreadRef = doc(db, 'users', userId, 'threads', threadId);
+        await deleteDoc(userThreadRef);
+        
+        // Eğer diğer kullanıcının da thread referansı yoksa, thread'i ve mesajları tamamen sil
+        const otherUserId = threadId.replace(userId, '').replace('_', '');
+        const otherUserThreadRef = doc(db, 'users', otherUserId, 'threads', threadId);
+        const otherUserThreadSnap = await getDoc(otherUserThreadRef);
+        
+        if (!otherUserThreadSnap.exists()) {
+          // Diğer kullanıcı da bu thread'i silmiş, tamamen temizle
+          const messagesQuery = query(collection(db, 'threads', threadId, 'messages'));
+          const messagesSnapshot = await getDocs(messagesQuery);
+          
+          const batch = writeBatch(db);
+          messagesSnapshot.forEach((doc) => {
+            batch.delete(doc.ref);
+          });
+          
+          const threadRef = doc(db, 'threads', threadId);
+          batch.delete(threadRef);
+          
+          await batch.commit();
+        }
+        
+        // Sayfayı yenile
+        window.location.reload();
+      } catch (error) {
+        console.error('Sohbet öğesi silinirken hata:', error);
+        alert('Sohbet silinirken bir hata oluştu: ' + error.message);
+      }
+    }
+
+    function appendMessage(m, myUid, messageId) {
+      if (emptyChatState) emptyChatState.style.display = 'none';
+      const mine = m.sender === myUid;
+      maybeDaySeparator(m.timestamp || new Date());
+
+      const row = document.createElement('div');
+      row.className = 'message-row ' + (mine ? 'me' : 'other');
+      
+      // Mesaj balonu
+      const bubble = document.createElement('div');
+      bubble.className = 'message-bubble ' + (mine ? 'me' : 'other');
+      bubble.innerHTML = esc(m.text || '') + '<div class="message-time">' + fmtTime(m.timestamp) + '</div>';
+      
+      // Silme butonu (sadece kendi mesajlarımız için)
+      if (mine) {
+        const actions = document.createElement('div');
+        actions.className = 'message-actions';
+        actions.innerHTML = `
+          <button class="btn-delete-msg" onclick="window.deleteMessage('${messageId}')">
+            <i class="bi bi-trash"></i>
+          </button>
+        `;
+        row.appendChild(actions);
+      }
+      
+      row.appendChild(bubble);
+      msgsEl.appendChild(row);
+    }
+
+    async function ensureThread(myUid, otherUid) {
+      if (threadId) return threadId;
+      if (!otherUid) throw new Error('Parametre eksik: uid veya thread');
+      const parts = [myUid, otherUid].sort();
+      const id = parts.join('_');
+      const ref = doc(db, 'threads', id);
+      await setDoc(ref, {
+        participants: parts,
+        createdAt: serverTimestamp(),
+        createdBy: myUid,
+        lastMessage: '',
+        lastMessageTime: serverTimestamp()
+      }, { merge: true });
+      threadId = id;
+      return id;
+    }
+
+    // Son görüntüleme zamanını güncelle
+    async function updateLastSeenTime(userId, threadId) {
+      try {
+        const userThreadRef = doc(db, 'users', userId, 'threads', threadId);
+        await setDoc(userThreadRef, {
+          lastSeen: serverTimestamp()
+        }, { merge: true });
+      } catch (error) {
+        console.error('Son görüntüleme zamanı güncellenirken hata:', error);
+      }
+    }
+
+    let unsubMsg = null;
+    let unsubInbox = null;
+
+    // ---- docChanges ile ekle; sadece yeni gelenleri işleyip alttaysa dibe kay ----
+    function subscribeMessages(tid, myUid) {
+      if (unsubMsg) unsubMsg();
+      msgsEl.innerHTML = '';
+      lastDayKey = null;
+      if (emptyChatState) emptyChatState.style.display = 'flex';
+
+      const qRef = query(
+        collection(db, 'threads', tid, 'messages'),
+        orderBy('timestamp', 'asc'),
+        limit(500)
+      );
+
+      let initial = true;
+
+      unsubMsg = onSnapshot(qRef, (snap) => {
+        if (initial) {
+          if (snap.empty) {
+            if (emptyChatState) emptyChatState.style.display = 'flex';
+          } else {
+            if (emptyChatState) emptyChatState.style.display = 'none';
+            snap.forEach((docSnap) => appendMessage(docSnap.data(), myUid, docSnap.id));
+            requestAnimationFrame(() => {
+              setMessagesBottomPadding(composerEl.offsetHeight + 16);
+              smoothScrollToBottom(true);
+            });
+          }
+          initial = false;
+          return;
+        }
+
+        const wasNearBottom = nearBottom(msgsEl);
+        let added = false;
+        snap.docChanges().forEach((ch) => {
+          if (ch.type === 'added') {
+            appendMessage(ch.doc.data(), myUid, ch.doc.id);
+            added = true;
+          }
+        });
+        if (added && wasNearBottom) {
+          requestAnimationFrame(() => {
+            setMessagesBottomPadding(composerEl.offsetHeight + 16);
+            smoothScrollToBottom(true);
+          });
+        }
+      }, (err) => {
+        console.error('Mesajlar yüklenirken hata:', err);
+        msgsEl.innerHTML = '<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Mesajlar yüklenemedi</p></div>';
+      });
+    }
+
+    function subscribeInbox(myUid) {
+      if (unsubInbox) unsubInbox();
+      chatList.innerHTML = '';
+
+      const qRef = query(collection(db, 'threads'), where('participants', 'array-contains', myUid));
+      unsubInbox = onSnapshot(qRef, async (snap) => {
+        chatList.innerHTML = '';
+        if (snap.empty) {
+          chatList.innerHTML = '<div class="empty-state"><i class="bi bi-chat"></i><p>Henüz sohbet yok</p></div>';
+          return;
+        }
+        const docs = snap.docs.slice().sort((a,b)=>{
+          const ta=a.data().lastMessageTime?.seconds||0;
+          const tb=b.data().lastMessageTime?.seconds||0;
+          return tb - ta;
+        });
+
+        for (const d of docs) {
+          const data = d.data();
+          const other = (data.participants || []).find(x => x !== myUid) || '(bilinmiyor)';
+          let name = other, avatar = '';
+          try {
+            const userSnap = await getDoc(doc(db,'users',other));
+            if (userSnap.exists()) {
+              const u = userSnap.data();
+              name = u.displayName || other;
+              avatar = u.photoURL || '';
+            }
+          } catch(e){ console.warn('Kullanıcı bilgisi:', e); }
+
+          const item = document.createElement('div');
+          item.className = 'chat-item';
+          item.dataset.threadId = d.id;
+          item.dataset.userId = other;
+          item.innerHTML = `
+            <img src="${avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&size=64'}" class="chat-avatar" alt="${name}">
+            <div class="chat-info">
+              <div class="chat-name">${esc(name)}</div>
+              <div class="chat-preview">${esc(data.lastMessage || '')}</div>
+            </div>
+            <div class="chat-meta">
+              <div class="chat-time">${data.lastMessageTime?.toDate ? fmtTime(data.lastMessageTime.toDate()) : ''}</div>
+            </div>
+            <button class="chat-item-delete" title="Sohbeti sil">
+              <i class="bi bi-trash"></i>
+            </button>`;
+          
+          item.addEventListener('click', (e)=>{
+            // Silme butonuna tıklanmadıysa sohbete git
+            if (!e.target.closest('.chat-item-delete')) {
+              location.href = 'chat.html?thread=' + encodeURIComponent(d.id);
+            }
+          });
+          
+          // Sohbet öğesi silme butonu
+          const deleteBtn = item.querySelector('.chat-item-delete');
+          deleteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteChatItem(d.id, myUid);
+          });
+          
+          chatList.appendChild(item);
+        }
+      }, (err)=>{
+        console.error('Sohbet listesi hatası:', err);
+        chatList.innerHTML = '<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Sohbet listesi yüklenemedi</p></div>';
+      });
+    }
+
+    async function sendMessage(){
+      const text = textEl.value.trim();
+      if (!text) return;
+      if (blockState !== 'none') { alert('Mesaj gönderemezsiniz: engelleme aktif.'); return; }
+      try {
+        sendBtn.disabled = true;
+        await addDoc(collection(db, 'threads', threadId, 'messages'), {
+          text, sender: auth.currentUser.uid, timestamp: serverTimestamp()
+        });
+        await updateDoc(doc(db,'threads',threadId), {
+          lastMessage: text, lastMessageTime: serverTimestamp()
+        });
+        textEl.value = '';
+        textEl.style.height = 'auto';
+        // Kendi mesajında her zaman dibe
+        setMessagesBottomPadding(composerEl.offsetHeight + 16);
+        smoothScrollToBottom(true);
+      } catch (e) {
+        console.error('Mesaj gönderilemedi:', e);
+        alert('Mesaj gönderilemedi: ' + e.message);
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    textEl.addEventListener('keydown', (e)=>{
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // Tüm konuşmayı sil butonu
+    deleteConversationBtn.addEventListener('click', deleteEntireConversation);
+
+    backButton.addEventListener('click', ()=>{
+      chatListPanel.classList.add('active');
+      chatAreaPanel.classList.remove('active');
+    });
+
+    function checkResponsive(){
+      if (window.innerWidth < 768) {
+        backButton.classList.remove('d-none');
+        if (threadId || otherUidParam) {
+          chatListPanel.classList.remove('active');
+          chatAreaPanel.classList.add('active');
+        } else {
+          chatListPanel.classList.add('active');
+          chatAreaPanel.classList.remove('active');
+        }
+      } else {
+        backButton.classList.add('d-none');
+        chatListPanel.classList.add('active');
+        chatAreaPanel.classList.add('active');
+      }
+      // Fixed mod hizasını güncelle
+      if (composerEl.classList.contains('fixed-mode')) {
+        const r = chatAreaPanel.getBoundingClientRect();
+        composerEl.style.left = r.left + 'px';
+        composerEl.style.right = (document.documentElement.clientWidth - r.right) + 'px';
+      }
+    }
+
+    onAuthStateChanged(auth, async (user)=>{
+      if (!user) return;
+      attachKeyboardAvoidance();
+      checkResponsive();
+      window.addEventListener('resize', checkResponsive);
+
+      const myUid = user.uid;
+      subscribeInbox(myUid);
+
+      // Global silme fonksiyonlarını tanımla
+      window.deleteMessage = deleteMessage;
+      window.deleteEntireConversation = deleteEntireConversation;
+
+      if (threadId) {
+        // Sohbet açıldığında son görüntüleme zamanını güncelle
+        updateLastSeenTime(myUid, threadId);
+        
+        subscribeMessages(threadId, myUid);
+        const threadDoc = await getDoc(doc(db,'threads',threadId));
+        if (threadDoc.exists()) {
+          const data = threadDoc.data();
+          const other = (data.participants||[]).find(x=>x!==myUid);
+          if (other) { otherUidCurrent = other; await loadOtherProfile(other); watchBlocks(myUid, otherUidCurrent); }
+        }
+        // İlk açılışta pad & scroll
+        setMessagesBottomPadding(composerEl.offsetHeight + 16);
+        smoothScrollToBottom(true);
+        return;
+      }
+      if (otherUidParam) {
+        try {
+          await ensureThread(myUid, otherUidParam);
+          // Sohbet açıldığında son görüntüleme zamanını güncelle
+          updateLastSeenTime(myUid, threadId);
+          
+          subscribeMessages(threadId, myUid);
+          otherUidCurrent = otherUidParam;
+          await loadOtherProfile(otherUidParam);
+          watchBlocks(myUid, otherUidCurrent);
+          setMessagesBottomPadding(composerEl.offsetHeight + 16);
+          smoothScrollToBottom(true);
+        } catch(e){
+          console.error('Sohbet başlatılamadı:', e);
+          alert('Sohbet başlatılamadı: ' + e.message);
+        }
+        return;
+      }
+    });
+
+    // Sayfadan ayrılırken son görüntüleme zamanını güncelle
+    window.addEventListener('beforeunload', () => {
+      if (threadId && auth.currentUser) {
+        updateLastSeenTime(auth.currentUser.uid, threadId);
+      }
+    });
+
+    // Sayfa görünür olduğunda son görüntüleme zamanını güncelle
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && threadId && auth.currentUser) {
+        updateLastSeenTime(auth.currentUser.uid, threadId);
+      }
+    });
+  </script>
+</body>
+</html>

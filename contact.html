@@ -1,0 +1,141 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>İletişim</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body>
+  <div id="appNav"></div>
+  <script src="cordova.js"></script>
+
+  <div class="container py-4" style="max-width:640px">
+    <h1 class="h4 mb-3">İletişim</h1>
+
+    <form id="form" class="row g-3" novalidate>
+      <div class="col-md-6">
+        <label class="form-label">Ad Soyad</label>
+        <input id="name" class="form-control" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">E-posta</label>
+        <input id="email" type="email" class="form-control" required>
+      </div>
+      <div class="col-12">
+        <label class="form-label">Konu</label>
+        <input id="subject" class="form-control" required>
+      </div>
+      <div class="col-12">
+        <label class="form-label">Mesaj</label>
+        <textarea id="message" class="form-control" rows="4" required></textarea>
+      </div>
+      <div class="col-12 d-grid d-sm-flex gap-2">
+        <button class="btn btn-primary" id="sendBtn" type="submit">
+          <span class="lbl"><i class="bi bi-send"></i> Gönder</span>
+        </button>
+        <a class="btn btn-outline-secondary" href="dashboard.html">Ana Sayfa</a>
+      </div>
+    </form>
+
+    <div id="result" class="mt-3"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module" src="js/firebase-init.js"></script>
+  <script type="module" src="js/nav.js"></script>
+
+  <script type="module">
+    import { db, auth } from './js/firebase-init.js';
+    import { 
+      addDoc, collection, serverTimestamp, doc, updateDoc 
+    } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
+
+    // nav.js ile aynı admin UID
+    const ADMIN_UID = "ZAPOS3pUV6b3JssXUQDb4fCAyhs1";
+
+    const form   = document.getElementById('form');
+    const result = document.getElementById('result');
+    const sendBtn= document.getElementById('sendBtn');
+    let currentUid = null;
+
+    onAuthStateChanged(auth, (u)=> currentUid = u?.uid || null);
+
+    function setBusy(v){
+      sendBtn.disabled = v;
+      sendBtn.querySelector('.lbl').innerHTML = v
+        ? '<span class="spinner-border spinner-border-sm me-2"></span> Gönderiliyor...'
+        : '<i class="bi bi-send"></i> Gönder';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const name    = document.getElementById('name').value.trim();
+      const email   = document.getElementById('email').value.trim();
+      const subject = document.getElementById('subject').value.trim();
+      const message = document.getElementById('message').value.trim();
+
+      if (!name || !email || !subject || !message){
+        result.innerHTML = '<div class="alert alert-warning">Lütfen tüm alanları doldurun.</div>';
+        return;
+      }
+
+      try {
+        setBusy(true);
+
+        // 1) Kayıt: contact_messages
+        await addDoc(collection(db, 'contact_messages'), {
+          name, email, subject, message,
+          fromUid: currentUid || null,
+          createdAt: serverTimestamp()
+        });
+
+        // 2) Admin için bir chat thread aç + ilk mesajı gönder
+        //    (kullanıcı girişliyse onu da katılımcılara ekle)
+        const participants = currentUid ? [ADMIN_UID, currentUid] : [ADMIN_UID];
+        const threadRef = await addDoc(collection(db, 'threads'), {
+          title: `İletişim: ${subject}`,
+          kind: 'contact',
+          participants,
+          fromName: name,
+          fromEmail: email,
+          createdAt: serverTimestamp(),
+          lastMessage: message.slice(0, 140),
+          lastMessageTime: serverTimestamp()
+        });
+
+        await addDoc(collection(db, 'threads', threadRef.id, 'messages'), {
+          type: 'text',
+          body: message,
+          subject,
+          senderId: currentUid || 'contact-form',
+          senderName: name || 'İletişim Formu',
+          email,
+          createdAt: serverTimestamp()
+        });
+
+        // lastMessage alanını mesajla güncel tutmak istersen (opsiyonel)
+        await updateDoc(doc(db, 'threads', threadRef.id), {
+          lastMessage: message.slice(0, 140),
+          lastMessageTime: serverTimestamp()
+        });
+
+        // 3) Kullanıcıya bildirim
+        const chatHint = currentUid 
+          ? ' Dilerseniz <a href="chat.html" class="alert-link">Mesajlar</a> bölümünden yanıtı takip edebilirsiniz.'
+          : '';
+        result.innerHTML = '<div class="alert alert-success">Mesajınız alındı ve admin ekibine iletildi.' + chatHint + '</div>';
+        form.reset();
+      } catch (err) {
+        console.error(err);
+        result.innerHTML = '<div class="alert alert-danger">Gönderim sırasında bir hata oluştu. Lütfen tekrar deneyin.</div>';
+      } finally {
+        setBusy(false);
+      }
+    });
+  </script>
+</body>
+</html>

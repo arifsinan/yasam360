@@ -1,0 +1,645 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bildirimler - Ev Arkadaşım</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="css/app.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <style>
+        /* CSS kodları aynı kalacak */
+        :root {
+            --primary: #7E57C2;
+            --primary-light: #B39DDB;
+            --secondary: #26A69A;
+            --success: #4CAF50;
+            --warning: #FF9800;
+            --danger: #F44336;
+            --info: #2196F3;
+            --background: #F5F7FB;
+            --surface: #FFFFFF;
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --border: #E0E0E0;
+        }
+        
+        body {
+            background: var(--background);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-primary);
+            padding-bottom: 20px;
+        }
+        
+        .notifications-header {
+            background: var(--primary);
+            color: white;
+            padding: 16px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .notifications-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px 15px;
+        }
+        
+        .notification-card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            border-left: 4px solid var(--primary);
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: flex-start;
+        }
+        
+        .notification-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .notification-card.unread {
+            background: #F0F4FF;
+            border-left: 4px solid var(--info);
+        }
+        
+        .notification-card.success {
+            border-left: 4px solid var(--success);
+        }
+        
+        .notification-card.warning {
+            border-left: 4px solid var(--warning);
+        }
+        
+        .notification-card.danger {
+            border-left: 4px solid var(--danger);
+        }
+        
+        .notification-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+        
+        .notification-icon.info {
+            background: rgba(33, 150, 243, 0.1);
+            color: var(--info);
+        }
+        
+        .notification-icon.success {
+            background: rgba(76, 175, 80, 0.1);
+            color: var(--success);
+        }
+        
+        .notification-icon.warning {
+            background: rgba(255, 152, 0, 0.1);
+            color: var(--warning);
+        }
+        
+        .notification-icon.danger {
+            background: rgba(244, 67, 54, 0.1);
+            color: var(--danger);
+        }
+        
+        .notification-content {
+            flex: 1;
+        }
+        
+        .notification-title {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+        }
+        
+        .notification-body {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        .notification-time {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        .notification-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .notification-action-btn {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-size: 12px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        
+        .notification-action-btn:hover {
+            background: rgba(126, 87, 194, 0.1);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            color: var(--primary-light);
+        }
+        
+        .filter-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 6px 12px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-secondary);
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .mark-all-read {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .mark-all-read:hover {
+            background: var(--primary-dark);
+        }
+        
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 4px;
+        }
+        
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        .skeleton-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+        
+        .skeleton-content {
+            flex: 1;
+        }
+        
+        .skeleton-title {
+            height: 16px;
+            width: 70%;
+            margin-bottom: 8px;
+        }
+        
+        .skeleton-body {
+            height: 14px;
+            width: 90%;
+            margin-bottom: 8px;
+        }
+        
+        .skeleton-time {
+            height: 12px;
+            width: 40%;
+        }
+        
+        .error-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--danger);
+        }
+        
+        .retry-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            margin-top: 15px;
+            cursor: pointer;
+        }
+        
+        .offline-state {
+            text-align: center;
+            padding: 20px;
+            background: #fff3cd;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #ffeaa7;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="appNav"></div>
+    
+    <div class="notifications-header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <h1 class="h4 mb-0">Bildirimler</h1>
+                <button class="mark-all-read" id="markAllRead">
+                    <i class="bi bi-check-all"></i> Tümünü Okundu İşaretle
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container notifications-container">
+        <div id="offlineState" class="offline-state">
+            <i class="bi bi-wifi-off" style="font-size: 24px;"></i>
+            <span class="ms-2">Çevrimdışı moddasınız. İnternet bağlantınızı kontrol edin.</span>
+        </div>
+        
+        <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="all">Tümü</button>
+            <button class="filter-btn" data-filter="unread">Okunmamış</button>
+            <button class="filter-btn" data-filter="messages">Mesajlar</button>
+            <button class="filter-btn" data-filter="listings">İlanlar</button>
+            <button class="filter-btn" data-filter="system">Sistem</button>
+        </div>
+        
+        <div id="notificationsList">
+            <div class="text-center text-muted py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Yükleniyor...</span>
+                </div>
+                <p class="mt-2">Bildirimler yükleniyor...</p>
+            </div>
+        </div>
+        
+        <div id="emptyState" class="empty-state" style="display: none;">
+            <i class="bi bi-bell"></i>
+            <h5>Henüz bildirim yok</h5>
+            <p>Yeni bildirimleriniz burada görünecek</p>
+        </div>
+        
+        <div id="errorState" class="error-state" style="display: none;">
+            <i class="bi bi-exclamation-triangle" style="font-size: 48px;"></i>
+            <h5>Bildirimler yüklenirken hata oluştu</h5>
+            <p id="errorDetail">Lütfen internet bağlantınızı kontrol edip tekrar deneyin</p>
+            <button class="retry-btn" id="retryButton">
+                <i class="bi bi-arrow-clockwise"></i> Tekrar Dene
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="js/firebase-init.js"></script>
+    <script type="module" src="js/nav.js"></script>
+    <script type="module" src="js/auth-guard.js"></script>
+    <script type="module">
+        import { auth, db } from './js/firebase-init.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
+        import { 
+            collection, query, where, orderBy, getDocs, 
+            onSnapshot, updateDoc, doc, writeBatch 
+        } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+
+        let currentFilter = 'all';
+        let unsubscribeNotifications = null;
+        let currentUserId = null;
+        let notifications = [];
+
+        // Çevrimdışı durumu kontrol et
+        function checkOnlineStatus() {
+            const offlineState = document.getElementById('offlineState');
+            if (!navigator.onLine) {
+                offlineState.style.display = 'block';
+                return false;
+            } else {
+                offlineState.style.display = 'none';
+                return true;
+            }
+        }
+
+        // Hata durumunu göster
+        function showErrorState(message = 'Bildirimler yüklenirken hata oluştu') {
+            document.getElementById('notificationsList').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('errorState').style.display = 'block';
+            document.getElementById('errorDetail').textContent = message;
+        }
+
+        // Normal duruma dön
+        function hideErrorState() {
+            document.getElementById('errorState').style.display = 'none';
+            document.getElementById('notificationsList').style.display = 'block';
+        }
+
+        // Skeleton loader göster
+        function showSkeleton() {
+            hideErrorState();
+            let skeletonHtml = '';
+            for (let i = 0; i < 5; i++) {
+                skeletonHtml += `
+                    <div class="notification-card">
+                        <div class="skeleton skeleton-icon"></div>
+                        <div class="skeleton-content">
+                            <div class="skeleton skeleton-title"></div>
+                            <div class="skeleton skeleton-body"></div>
+                            <div class="skeleton skeleton-time"></div>
+                        </div>
+                    </div>
+                `;
+            }
+            document.getElementById('notificationsList').innerHTML = skeletonHtml;
+        }
+
+        // Bildirimleri render et
+        function renderNotifications(filter = 'all') {
+            const listEl = document.getElementById('notificationsList');
+            const emptyEl = document.getElementById('emptyState');
+            
+            if (notifications.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.style.display = 'block';
+                return;
+            }
+            
+            // Filtreleme
+            let filteredNotifications = notifications;
+            
+            if (filter === 'unread') {
+                filteredNotifications = notifications.filter(n => !n.read);
+            } else if (filter === 'messages') {
+                filteredNotifications = notifications.filter(n => n.type === 'message');
+            } else if (filter === 'listings') {
+                filteredNotifications = notifications.filter(n => n.type === 'listing');
+            } else if (filter === 'system') {
+                filteredNotifications = notifications.filter(n => ['warning', 'error'].includes(n.type));
+            }
+            
+            if (filteredNotifications.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.style.display = 'block';
+                return;
+            }
+            
+            emptyEl.style.display = 'none';
+            
+            // Bildirimleri render et
+            let htmlOut = '';
+            
+            filteredNotifications.forEach(n => {
+                let typeClass = '';
+                let iconClass = 'bi-info-circle';
+                let iconBg = 'info';
+                
+                if (n.type === 'message') {
+                    typeClass = 'info';
+                    iconClass = 'bi-chat-dots';
+                    iconBg = 'info';
+                } else if (n.type === 'listing') {
+                    typeClass = 'success';
+                    iconClass = 'bi-tag';
+                    iconBg = 'success';
+                } else if (n.type === 'warning') {
+                    typeClass = 'warning';
+                    iconClass = 'bi-exclamation-triangle';
+                    iconBg = 'warning';
+                } else if (n.type === 'error') {
+                    typeClass = 'danger';
+                    iconClass = 'bi-x-circle';
+                    iconBg = 'danger';
+                }
+                
+                htmlOut += `
+                <div class="notification-card ${typeClass} ${n.read ? '' : 'unread'}" data-id="${n.id}">
+                    <div class="notification-icon ${iconBg}"><i class="bi ${iconClass}"></i></div>
+                    <div class="notification-content">
+                        <div class="notification-title">${n.title || 'Bildirim'}</div>
+                        <div class="notification-body">${n.body || ''}</div>
+                        <div class="notification-time">${formatTime(n.createdAt)}</div>
+                        ${!n.read ? `
+                        <div class="notification-actions">
+                            <button class="notification-action-btn mark-as-read" data-id="${n.id}">
+                                <i class="bi bi-check"></i> Okundu olarak işaretle
+                            </button>
+                        </div>` : ''}
+                    </div>
+                </div>`;
+            });
+            
+            listEl.innerHTML = htmlOut;
+            
+            // Okundu işaretleme butonlarına event listener ekle
+            document.querySelectorAll('.mark-as-read').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    markAsRead(currentUserId, this.dataset.id);
+                });
+            });
+        }
+
+        // Bildirimleri yükle
+        function loadNotifications(userId, filter = 'all') {
+            checkOnlineStatus();
+            
+            if (unsubscribeNotifications) {
+                unsubscribeNotifications();
+            }
+            
+            showSkeleton();
+            currentUserId = userId;
+            
+            try {
+                // Öncelikle users/{uid}/notifications koleksiyonunu dene
+                const notificationsRef = collection(db, 'users', userId, 'notifications');
+                const q = query(notificationsRef, orderBy('createdAt', 'desc'));
+                
+                unsubscribeNotifications = onSnapshot(q, 
+                    (snapshot) => {
+                        notifications = [];
+                        snapshot.forEach((doc) => {
+                            notifications.push({
+                                id: doc.id,
+                                ...doc.data()
+                            });
+                        });
+                        
+                        renderNotifications(filter);
+                    },
+                    (error) => {
+                        console.error('Bildirimler yüklenirken hata oluştu:', error);
+                        showErrorState('Bildirimler yüklenirken bir hata oluştu.');
+                    }
+                );
+            } catch (error) {
+                console.error('Bildirim yükleme hatası:', error);
+                showErrorState('Bildirimler yüklenirken bir hata oluştu.');
+            }
+        }
+
+        // Tekil bildirimi okundu olarak işaretle
+        async function markAsRead(userId, notificationId) {
+            if (!checkOnlineStatus()) {
+                alert('İnternet bağlantınız yok. Bu işlemi gerçekleştiremezsiniz.');
+                return;
+            }
+            
+            try {
+                const ref = doc(db, 'users', userId, 'notifications', notificationId);
+                await updateDoc(ref, {
+                    read: true,
+                    readAt: new Date()
+                });
+                
+                // Yerel state'i güncelle
+                const notificationIndex = notifications.findIndex(n => n.id === notificationId);
+                if (notificationIndex !== -1) {
+                    notifications[notificationIndex].read = true;
+                    renderNotifications(currentFilter);
+                }
+            } catch (error) {
+                console.error('Bildirim okundu işaretlenirken hata:', error);
+                alert('Bir hata oluştu. Lütfen tekrar deneyin.');
+            }
+        }
+
+        // Tüm bildirimleri okundu olarak işaretle
+        async function markAllAsRead(userId) {
+            if (!checkOnlineStatus()) {
+                alert('İnternet bağlantınız yok. Bu işlemi gerçekleştiremezsiniz.');
+                return;
+            }
+            
+            try {
+                const batch = writeBatch(db);
+                const unreadNotifications = notifications.filter(n => !n.read);
+                
+                unreadNotifications.forEach(n => {
+                    const ref = doc(db, 'users', userId, 'notifications', n.id);
+                    batch.update(ref, {
+                        read: true,
+                        readAt: new Date()
+                    });
+                    
+                    // Yerel state'i güncelle
+                    n.read = true;
+                });
+                
+                await batch.commit();
+                renderNotifications(currentFilter);
+            } catch (error) {
+                console.error('Tüm bildirimler okundu işaretlenirken hata:', error);
+                alert('Bir hata oluştu. Lütfen tekrar deneyin.');
+            }
+        }
+
+        // Zaman formatlama
+        function formatTime(timestamp) {
+            if (!timestamp) return '';
+            
+            const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / (1000 * 60));
+            const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            
+            if (diffMins < 1) {
+                return 'Az önce';
+            } else if (diffMins < 60) {
+                return `${diffMins} dakika önce`;
+            } else if (diffHours < 24) {
+                return `${diffHours} saat önce`;
+            } else if (diffDays < 7) {
+                return `${diffDays} gün önce`;
+            } else {
+                return date.toLocaleDateString('tr-TR', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+            }
+        }
+
+        // Auth state değişikliği
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) return;
+            
+            // Çevrimiçi/çevrimdışı durumunu dinle
+            window.addEventListener('online', () => {
+                document.getElementById('offlineState').style.display = 'none';
+                loadNotifications(user.uid, currentFilter);
+            });
+            
+            window.addEventListener('offline', () => {
+                document.getElementById('offlineState').style.display = 'block';
+                showErrorState('İnternet bağlantınız yok. Lütfen bağlantınızı kontrol edin.');
+            });
+            
+            // İlk yükleme
+            loadNotifications(user.uid, currentFilter);
+            
+            // Filtre butonları
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    currentFilter = this.dataset.filter;
+                    renderNotifications(currentFilter);
+                });
+            });
+            
+            // Tümünü okundu işaretle butonu
+            document.getElementById('markAllRead').addEventListener('click', function() {
+                markAllAsRead(user.uid);
+            });
+            
+            // Tekrar dene butonu
+            document.getElementById('retryButton').addEventListener('click', function() {
+                loadNotifications(user.uid, currentFilter);
+            });
+        });
+
+        // Sayfa yüklendiğinde çevrimdışı durumu kontrol et
+        document.addEventListener('DOMContentLoaded', function() {
+            checkOnlineStatus();
+        });
+    </script>
+</body>
+</html>

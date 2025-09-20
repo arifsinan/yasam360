@@ -1,0 +1,355 @@
+﻿<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Favorilerim – Ev Arkadaşım</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Stil -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+  <style>
+    :root{
+      --bg: #f5f7fb;
+      --grad: linear-gradient(135deg, #6ea8fe 0%, #9b8bff 50%, #ff7ac3 100%);
+      --chip: #eef2ff;
+      --chip-text: #2b3a67;
+    }
+    html,body{height:100%}
+    body{ background: var(--bg); min-height:100dvh; }
+
+    .page-head{
+      position: sticky; top:0; z-index:10; background:#fff;
+      border-bottom:1px solid rgba(0,0,0,.06);
+    }
+    .hero{
+      background: var(--grad); color:#fff; border-radius:18px;
+    }
+    .filters .form-control, .filters .form-select { border-radius: 999px; }
+    .filters .btn{ border-radius:999px }
+    .card-grid{ min-height: 40vh; }
+    .card-img-top{ height: 190px; object-fit: cover; }
+    @media (min-width:992px){ .card-img-top{ height:220px } }
+
+    .price{ font-weight:700; }
+    .chip{ background:var(--chip); color:var(--chip-text); padding:.25rem .6rem; border-radius:999px; font-size:.8rem; }
+    .type-badge{ font-size:.75rem; }
+
+    .skeleton{
+      background: linear-gradient(90deg, #eee 25%, #f5f5f5 37%, #eee 63%);
+      background-size: 400% 100%; animation: sh 1.2s ease-in-out infinite;
+    }
+    @keyframes sh{0%{background-position:100% 50%}100%{background-position:0 50%}}
+  </style>
+</head>
+<body>
+  <div id="appNav"></div>
+
+  <!-- Üst Bar -->
+  <header class="page-head">
+    <div class="container py-3">
+      <div class="hero p-3 p-md-4">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <div class="me-auto">
+            <h1 class="h4 m-0">Favorilerim</h1>
+            <div class="opacity-75 small" id="subInfo">Gerçek zamanlı güncellenir</div>
+          </div>
+          <div class="filters d-flex flex-wrap gap-2">
+            <input id="q" class="form-control form-control-sm" placeholder="Ara (başlık/konum)">
+            <select id="sort" class="form-select form-select-sm">
+              <option value="recent">Yeni → Eski</option>
+              <option value="priceAsc">Fiyat Artan</option>
+              <option value="priceDesc">Fiyat Azalan</option>
+            </select>
+            <button id="filterClearBtn" class="btn btn-sm btn-light text-dark"><i class="bi bi-eraser"></i> Filtreyi Temizle</button>
+            <button id="purgeBtn" class="btn btn-sm btn-dark"><i class="bi bi-trash3"></i> Favorileri Temizle</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container py-4">
+    <!-- Uyarılar -->
+    <div id="alertBox" class="alert d-none" role="alert"></div>
+
+    <!-- Boş durum -->
+    <div id="empty" class="text-center text-muted py-5 d-none">
+      <i class="bi bi-heart mb-2" style="font-size:42px"></i>
+      <div>Henüz favoriniz yok.</div>
+      <div class="mt-2"><a class="btn btn-primary" href="search.html">İlanlara göz at</a></div>
+    </div>
+
+    <!-- Kartlar -->
+    <div id="grid" class="row g-3 card-grid">
+      <!-- skeletonlar -->
+      <template id="skeleton">
+        <div class="col-12 col-sm-6 col-lg-4">
+          <div class="card h-100">
+            <div class="card-img-top skeleton"></div>
+            <div class="card-body">
+              <div class="skeleton" style="height:18px;width:70%;border-radius:6px;margin-bottom:10px"></div>
+              <div class="skeleton" style="height:14px;width:50%;border-radius:6px;margin-bottom:14px"></div>
+              <div class="skeleton" style="height:20px;width:35%;border-radius:6px"></div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </main>
+
+  <!-- JS Vendor -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Firebase + App -->
+  <script type="module" src="js/firebase-init.js"></script>
+  <script type="module" src="js/nav.js"></script>
+  <script type="module" src="js/auth-guard.js"></script>
+
+  <!-- Favoriler Mantığı -->
+  <script type="module">
+    import { auth, db } from './js/firebase-init.js';
+    import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js';
+    import {
+      collection, doc, onSnapshot, getDoc, deleteDoc, getDocs, query, orderBy
+    } from 'https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js';
+
+    // ==== Kısa yardımcılar
+    const $ = s => document.querySelector(s);
+    const grid = $('#grid'), empty = $('#empty'), alertBox = $('#alertBox');
+    const qEl = $('#q'), sortEl = $('#sort');
+    const filterClearBtn = $('#filterClearBtn'), purgeBtn = $('#purgeBtn');
+    const skelTpl = $('#skeleton');
+
+    function showAlert(type, msg, timeout=3000){
+      alertBox.className = 'alert alert-' + type;
+      alertBox.textContent = msg;
+      alertBox.classList.remove('d-none');
+      if (timeout) setTimeout(()=> alertBox.classList.add('d-none'), timeout);
+    }
+    function fmtPrice(v){
+      if (typeof v !== 'number') return 'Fiyat belirtilmemiş';
+      try { return new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:0}).format(v); }
+      catch { return v + ' ₺'; }
+    }
+    const safe = (v,f='') => (v===undefined || v===null) ? f : v;
+
+    // ==== Durum
+    const state = {
+      // favoriler: Map( favId -> {type} ), favId = ilan doküman id’si
+      favs: new Map(),
+      // listing cache: key = type|id  -> doc verisi
+      cache: new Map(),
+      // aktif doc dinleyicileri: key = type|id -> unsub
+      unsub: new Map(),
+      // filtre/sıralama
+      q: '', sort: 'recent'
+    };
+
+    const keyOf = (type,id) => `${type}|${id}`;
+    const detailLink = (type, id, isOwner) => {
+      if (type==='listings') return `listing-detail.html?id=${encodeURIComponent(id)}`;
+      // secondhand_posts için en mantıklısı: sahibi ise düzenle, değilse 2. el listesine yönlendir
+      return isOwner ? `secondhand-edit.html?id=${encodeURIComponent(id)}` : `my-secondhand.html`;
+    };
+
+    function renderSkeleton(n=6){
+      grid.innerHTML = '';
+      for (let i=0;i<n;i++) grid.appendChild(skelTpl.content.cloneNode(true));
+    }
+
+    function render(currentUser){
+      // filtrele
+      const term = state.q.trim().toLowerCase();
+      let arr = [...state.cache.entries()]
+        .filter(([k,x]) => state.favs.has(x.id)) // hâlâ favori mi
+        .map(([k,x])=>x)
+        .filter(x=>{
+          if (!term) return true;
+          const blob = [x.title, x.city, x.district, x.type].map(s=>String(s||'').toLowerCase()).join(' ');
+          return blob.includes(term);
+        });
+
+      // sırala
+      if (state.sort === 'priceAsc') arr.sort((a,b)=>(a.price??1e15)-(b.price??1e15));
+      else if (state.sort === 'priceDesc') arr.sort((a,b)=>(b.price??-1)-(a.price??-1));
+      else /* recent */ arr.sort((a,b)=> (b.updatedAt||0) - (a.updatedAt||0));
+
+      // boş durum
+      if (arr.length === 0){
+        grid.innerHTML = '';
+        empty.classList.remove('d-none');
+        return;
+      }
+      empty.classList.add('d-none');
+
+      // çiz
+      grid.innerHTML = '';
+      arr.forEach(x=>{
+        const col = document.createElement('div'); col.className='col-12 col-sm-6 col-lg-4';
+        const card = document.createElement('div'); card.className='card h-100';
+
+        const img = document.createElement('img'); img.className='card-img-top';
+        img.src = (x.images && x.images.length) ? x.images[0] : (x.cover || 'https://picsum.photos/seed/fav'+x.id+'/640/420');
+        img.alt = x.title || 'İlan'; card.appendChild(img);
+
+        const body = document.createElement('div'); body.className='card-body';
+        const title = document.createElement('h3'); title.className='h6 mb-1 d-flex align-items-center justify-content-between gap-2';
+        const titleSpan = document.createElement('span'); titleSpan.className='text-truncate'; titleSpan.textContent = safe(x.title,'(Başlık yok)');
+        const typeBadge = document.createElement('span'); typeBadge.className='badge bg-secondary-subtle text-secondary-emphasis type-badge';
+        typeBadge.textContent = (x.type==='secondhand_posts' ? '2. El' : 'İlan');
+        title.append(titleSpan, typeBadge);
+
+        const loc = document.createElement('div'); loc.className='text-muted mb-2';
+        const locTxt = [safe(x.city,''), safe(x.district,'')].filter(Boolean).join(', ');
+        if (locTxt){ loc.innerHTML = '<span class="chip"><i class="bi bi-geo-alt me-1"></i>'+locTxt+'</span>'; }
+
+        const price = document.createElement('div'); price.className='price'; price.textContent = fmtPrice(x.price);
+
+        body.append(title, loc, price);
+        card.appendChild(body);
+
+        const foot = document.createElement('div'); foot.className='card-footer bg-white d-flex flex-wrap gap-2';
+        const isOwner = currentUser && (x.ownerUid===currentUser.uid || x.createdBy===currentUser.uid || x.ownerId===currentUser.uid);
+
+        const view = document.createElement('a'); view.className='btn btn-sm btn-primary flex-grow-1';
+        view.textContent = 'Görüntüle'; view.href = detailLink(x.type, x.id, isOwner);
+        const rm = document.createElement('button'); rm.className='btn btn-sm btn-outline-danger';
+        rm.innerHTML = '<i class="bi bi-heartbreak"></i>'; rm.title='Favorilerden kaldır';
+        rm.addEventListener('click', async ()=>{
+          try{
+            const u = auth.currentUser; if (!u) return;
+            await deleteDoc(doc(db,'users',u.uid,'favorites', x.id));
+            showAlert('success','Favorilerden kaldırıldı');
+          }catch(e){ console.error(e); showAlert('danger','Kaldırılamadı'); }
+        });
+
+        foot.append(view, rm);
+        card.appendChild(foot);
+
+        col.appendChild(card);
+        grid.appendChild(col);
+      });
+    }
+
+    function attachDocListener(type, id){
+      const k = keyOf(type,id);
+      if (state.unsub.has(k)) return; // zaten dinleniyor
+      const ref = doc(db, type, id);
+      const unsub = onSnapshot(ref, snap=>{
+        if (!snap.exists()){
+          state.cache.delete(k);
+          render(auth.currentUser);
+          return;
+        }
+        const d = snap.data();
+        state.cache.set(k, {
+          id: snap.id,
+          type,
+          title: d.title || d.name,
+          city: d.city,
+          district: d.district || d.semt,
+          price: d.price,
+          images: d.images || d.photos || [],
+          cover: d.cover || d.photoURL || '',
+          ownerUid: d.ownerUid, createdBy: d.createdBy, ownerId: d.ownerId,
+          updatedAt: d.updatedAt?.toMillis ? d.updatedAt.toMillis()
+                   : d.createdAt?.toMillis ? d.createdAt.toMillis() : 0
+        });
+        render(auth.currentUser);
+      }, err=>{
+        console.error('doc listener error', err);
+      });
+      state.unsub.set(k, unsub);
+    }
+
+    function detachDocListener(type,id){
+      const k = keyOf(type,id);
+      const u = state.unsub.get(k);
+      if (u){ u(); state.unsub.delete(k); }
+      state.cache.delete(k);
+    }
+
+    // Filtre/Sıralama UI
+    qEl.addEventListener('input', ()=>{ state.q = qEl.value; render(auth.currentUser); });
+    sortEl.addEventListener('change', ()=>{ state.sort = sortEl.value; render(auth.currentUser); });
+    filterClearBtn.addEventListener('click', ()=>{ qEl.value=''; state.q=''; sortEl.value='recent'; state.sort='recent'; render(auth.currentUser); });
+
+    // Tüm favorileri temizle
+    purgeBtn.addEventListener('click', async ()=>{
+      const u = auth.currentUser;
+      if (!u) return;
+      if (!confirm('Tüm favorileri silmek istediğine emin misin?')) return;
+
+      try{
+        purgeBtn.disabled = true; purgeBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Temizleniyor…';
+        const favCol = collection(db,'users', u.uid, 'favorites');
+        // son eklenene göre çekiyoruz (isteğe bağlı)
+        const snap = await getDocs(query(favCol, orderBy('addedAt','desc')));
+        let n=0;
+        for (const d of snap.docs){
+          await deleteDoc(doc(db,'users',u.uid,'favorites', d.id));
+          n++;
+        }
+        showAlert('success', n + ' favori temizlendi');
+      }catch(e){
+        console.error(e);
+        showAlert('danger','Favoriler temizlenemedi: ' + (e?.code || e?.message || e));
+      }finally{
+        purgeBtn.disabled = false; purgeBtn.innerHTML = '<i class="bi bi-trash3"></i> Favorileri Temizle';
+      }
+    });
+
+    // Çevrimdışı/çevrimiçi
+    window.addEventListener('offline', ()=> showAlert('warning','Çevrimdışı'));
+    window.addEventListener('online', ()=> showAlert('info','Çevrimiçi'));
+
+    // Auth → Favoriler abonesi
+    onAuthStateChanged(auth, async (user)=>{
+      if (!user) return; // auth-guard zaten login'e yönlendirir
+      renderSkeleton();
+
+      // İlk yüklemede, favori dokümanları dinle
+      const favCol = collection(db,'users', user.uid, 'favorites');
+      let initial = true;
+
+      onSnapshot(favCol, async (snap)=>{
+        // Yeni favori seti (id -> type)
+        const newMap = new Map();
+        snap.forEach(d => {
+          const t = d.data()?.type || 'listings';
+          newMap.set(d.id, t);
+        });
+
+        // Kaldırılanlar için listener iptali
+        for (const [id, type] of state.favs.entries()){
+          if (!newMap.has(id)) detachDocListener(type, id);
+        }
+        // Eklenenler için listener
+        for (const [id, type] of newMap.entries()){
+          if (!state.favs.has(id)) attachDocListener(type, id);
+        }
+
+        state.favs = newMap;
+
+        if (initial){
+          if (state.favs.size === 0){
+            grid.innerHTML = '';
+            empty.classList.remove('d-none');
+          }
+          initial = false;
+        }
+
+        render(user);
+      }, err=>{
+        console.error('favorites snapshot error', err);
+        grid.innerHTML = '';
+        empty.classList.add('d-none');
+        showAlert('danger','Favoriler yüklenemedi: ' + (err?.code || err?.message || err));
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Admin Paneli • Ev Arkadaşım</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <style>
+    :root {
+      --grad: linear-gradient(135deg,#6ea8fe 0%,#9b8bff 50%,#ff7ac3 100%);
+    }
+    body { background: #f7f8fb; }
+    .appbar { background: #0b132b; color: #fff; }
+    .appbar .btn, .appbar .nav-link { color: #fff; }
+    .card-hero {
+      background: var(--grad);
+      color: #0b132b;
+      border: none;
+      border-radius: 20px;
+      box-shadow: 0 18px 40px rgba(20,31,56,.15);
+    }
+    .shadow-soft { box-shadow: 0 10px 24px rgba(20,31,56,.08); }
+    .table thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
+    .status-badge { font-size: .8rem; }
+    .btn-icon { padding: .25rem .5rem; }
+    .toolbar { gap: .5rem; }
+    .login-card { max-width: 520px; margin: 5rem auto; }
+    .footer { color: #6c757d; font-size: .9rem; }
+    .search-input { max-width: 360px; }
+    .small-muted { font-size: .85rem; color: #6c757d; }
+    .text-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .notification-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background-color: #dc3545;
+      color: white;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar appbar">
+    <div class="container">
+      <a class="navbar-brand fw-bold text-white" href="#"><i class="bi bi-shield-lock"></i> Admin • Ev Arkadaşım</a>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <span id="whoami" class="small"></span>
+        <button id="loginBtn" style="display:none" class="btn btn-sm btn-outline-light"><i class="bi bi-google"></i> Google ile Giriş Yap</button>
+        <button id="logoutBtn" class="btn btn-sm btn-outline-light d-none"><i class="bi bi-box-arrow-right"></i> Çıkış</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container my-4">
+    <div id="panelView" class="d-none">
+      <div class="card card-hero p-4 mb-4">
+        <h3 class="fw-bold mb-2">Yönetim Paneli</h3>
+        <p class="mb-0">Hukuki Destek, İlanlar, 2. El ve Kullanıcıları buradan gerçek zamanlı yönetin.</p>
+      </div>
+
+      <ul class="nav nav-pills mb-3">
+        <li class="nav-item">
+          <button id="tab-legal" class="nav-link active position-relative" type="button">
+            <i class="bi bi-balance-scale"></i> Hukuki Destek
+            <span id="legal-notification-badge" class="notification-badge d-none">0</span>
+          </button>
+        </li>
+        <li class="nav-item"><button id="tab-listings" class="nav-link" type="button"><i class="bi bi-house-door"></i> İlanlar</button></li>
+        <li class="nav-item"><button id="tab-sh" class="nav-link" type="button"><i class="bi bi-bag"></i> 2. El</button></li>
+        <li class="nav-item"><button id="tab-users" class="nav-link" type="button"><i class="bi bi-people"></i> Kullanıcılar</button></li>
+      </ul>
+
+      <div class="card shadow-soft mb-3 p-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between toolbar">
+          <div class="d-flex align-items-center gap-2">
+            <input id="search" class="form-control form-control search-input" placeholder="Ara: konu, başlık, kullanıcı, e‑posta, telefon" />
+            <button id="exportBtn" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv"></i> CSV Dışa Aktar</button>
+            <button id="refreshBtn" class="btn btn-outline-primary"><i class="bi bi-arrow-clockwise"></i> Yenile</button>
+          </div>
+          <div class="small text-muted">
+            Görünen: <span id="count-legal">0</span><span id="count-listings" class="d-none">0</span><span id="count-sh" class="d-none">0</span><span id="count-users" class="d-none">0</span> kayıt • Gerçek zamanlı
+          </div>
+        </div>
+      </div>
+
+      <!-- LEGAL SUPPORT -->
+      <div id="body-legal">
+        <div class="card shadow-soft">
+          <div class="table-responsive" style="max-height: 70vh;">
+            <table class="table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th style="min-width:160px">Konu</th>
+                  <th>Metin</th>
+                  <th style="min-width:160px">Kullanıcı</th>
+                  <th style="min-width:140px">İletişim</th>
+                  <th style="min-width:110px">Durum</th>
+                  <th style="min-width:170px">Tarih</th>
+                  <th style="min-width:220px">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="rows-legal"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- LISTINGS -->
+      <div id="body-listings" class="d-none">
+        <div class="card shadow-soft">
+          <div class="table-responsive" style="max-height: 70vh;">
+            <table class="table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th style="min-width:160px">Başlık</th>
+                  <th style="min-width:120px">Durum</th>
+                  <th style="min-width:140px">Öne Çıkar</th>
+                  <th style="min-width:170px">Tarih</th>
+                  <th style="min-width:260px">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="rows-listings"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECONDHAND -->
+      <div id="body-sh" class="d-none">
+        <div class="card shadow-soft">
+          <div class="table-responsive" style="max-height: 70vh;">
+            <table class="table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th style="min-width:160px">Başlık</th>
+                  <th style="min-width:120px">Durum</th>
+                  <th style="min-width:140px">Öne Çıkar</th>
+                  <th style="min-width:170px">Tarih</th>
+                  <th style="min-width:260px">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="rows-sh"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- USERS -->
+      <div id="body-users" class="d-none">
+        <div class="card shadow-soft">
+          <div class="table-responsive" style="max-height: 70vh;">
+            <table class="table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th style="min-width:160px">Kullanıcı</th>
+                  <th style="min-width:120px">Rol</th>
+                  <th style="min-width:140px">Durum</th>
+                  <th style="min-width:170px">Kayıt Tarihi</th>
+                  <th style="min-width:260px">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="rows-users"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-3 footer"><i class="bi bi-shield-check"></i> Yalnızca yetkili personel içindir. İşlemler loglanabilir.</div>
+    </div>
+  </main>
+
+  <!-- Toast Bildirimleri -->
+  <div class="toast-container"></div>
+
+  <!-- Firebase Config -->
+  <script>
+    window.FIREBASE_CONFIG = {
+      apiKey: "AIzaSyC6zRlPrroiJVtUeyVrsjbiLX3uGxON3xM",
+      authDomain: "evarkadasimm-ffe30.firebaseapp.com",
+      projectId: "evarkadasimm-ffe30",
+      storageBucket: "evarkadasimm-ffe30.firebasestorage.app",
+      messagingSenderId: "235925863199",
+      appId: "1:235925863199:web:5952de4a006b312c150e2a",
+      measurementId: "G-GF47Y49CZH"
+    };
+  </script>
+
+  <!-- Firebase SDK v10 (modüler) -->
+  <script type="module">
+    // Firebase modüllerini doğrudan import et
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
+    import { getFirestore, collection, doc, getDoc, onSnapshot, query, orderBy, updateDoc, serverTimestamp, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+
+    // Firebase uygulamasını başlat
+    const firebaseConfig = window.FIREBASE_CONFIG;
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const ADMIN_UID = "ZAPOS3pUV6b3JssXUQDb4fCAyhs1";
+
+    // DOM elementleri
+    const whoami = document.getElementById('whoami');
+    const panelView = document.getElementById('panelView');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const searchEl = document.getElementById('search');
+
+    const tabLegal = document.getElementById('tab-legal');
+    const tabListings = document.getElementById('tab-listings');
+    const tabSh = document.getElementById('tab-sh');
+    const tabUsers = document.getElementById('tab-users');
+
+    const bodyLegal = document.getElementById('body-legal');
+    const bodyListings = document.getElementById('body-listings');
+    const bodySh = document.getElementById('body-sh');
+    const bodyUsers = document.getElementById('body-users');
+
+    const legalNotificationBadge = document.getElementById('legal-notification-badge');
+
+    // Bildirim fonksiyonu
+    function showToast(message, type = 'info') {
+      const toastContainer = document.querySelector('.toast-container');
+      const toastId = 'toast-' + Date.now();
+      
+      const toastEl = document.createElement('div');
+      toastEl.className = `toast align-items-center text-bg-${type} border-0`;
+      toastEl.setAttribute('role', 'alert');
+      toastEl.setAttribute('aria-live', 'assertive');
+      toastEl.setAttribute('aria-atomic', 'true');
+      toastEl.id = toastId;
+      
+      toastEl.innerHTML = `
+        <div class="d-flex">
+          <div class="toast-body">
+            ${message}
+          </div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+      `;
+      
+      toastContainer.appendChild(toastEl);
+      
+      const toast = new bootstrap.Toast(toastEl, {
+        autohide: true,
+        delay: 3000
+      });
+      
+      toast.show();
+      
+      // Toast gizlendikten sonra DOM'dan kaldır
+      toastEl.addEventListener('hidden.bs.toast', () => {
+        toastEl.remove();
+      });
+    }
+
+    // Tab yönetimi
+    function setActive(tab){
+      [tabLegal, tabListings, tabSh, tabUsers].forEach(el => el?.classList.remove('active'));
+      [bodyLegal, bodyListings, bodySh, bodyUsers].forEach(el => el?.classList.add('d-none'));
+      
+      if(tab === 'legal') { 
+        tabLegal?.classList.add('active'); 
+        bodyLegal?.classList.remove('d-none'); 
+      }
+      if(tab === 'listings') { 
+        tabListings?.classList.add('active'); 
+        bodyListings?.classList.remove('d-none'); 
+      }
+      if(tab === 'sh') { 
+        tabSh?.classList.add('active'); 
+        bodySh?.classList.remove('d-none'); 
+      }
+      if(tab === 'users') { 
+        tabUsers?.classList.add('active'); 
+        bodyUsers?.classList.remove('d-none'); 
+      }
+      
+      document.getElementById('count-legal')?.classList.toggle('d-none', tab!=='legal');
+      document.getElementById('count-listings')?.classList.toggle('d-none', tab!=='listings');
+      document.getElementById('count-sh')?.classList.toggle('d-none', tab!=='sh');
+      document.getElementById('count-users')?.classList.toggle('d-none', tab!=='users');
+    }
+    
+    tabLegal?.addEventListener('click', () => setActive('legal'));
+    tabListings?.addEventListener('click', () => setActive('listings'));
+    tabSh?.addEventListener('click', () => setActive('sh'));
+    tabUsers?.addEventListener('click', () => setActive('users'));
+
+    // Erişim reddi fonksiyonu
+    function showAccessDenied(reason='Bu panele erişiminiz yok.') {
+      panelView.classList.add('d-none');
+      const card = document.createElement('div');
+      card.className = 'card p-4 shadow-soft login-card';
+      card.innerHTML = `
+        <h4 class="mb-2">Erişim Reddedildi</h4>
+        <p class="text-muted mb-3">${reason}</p>
+        <div class="small text-muted">Not: Yönetici erişimi yalnızca yetkili hesaplara açıktır.</div>
+      `;
+      document.querySelector('main.container')?.prepend(card);
+    }
+
+    // Tarih formatlama
+    function fmtDate(ts){ 
+      try{ 
+        const d = ts?.toDate ? ts.toDate() : new Date(ts); 
+        return d.toLocaleString('tr-TR'); 
+      } catch(e) { 
+        console.warn("Tarih formatlama hatası:", e);
+        return '-'; 
+      }
+    }
+
+    // Arama için metin vurgulama
+    function escapeRegExp(str) {
+      return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+    
+    function highlight(text){
+      const q = (searchEl?.value || '').trim().toLowerCase();
+      if(!q) return String(text||'');
+      const safe = escapeRegExp(q);
+      try { 
+        return String(text||'').replace(new RegExp('(' + safe + ')','ig'), '<mark>$1</mark>'); 
+      } catch(e) { 
+        console.warn("Highlight hatası:", e);
+        return String(text||''); 
+      }
+    }
+
+    // LEGAL SUPPORT
+    let unsubLegal = null, cacheLegal = [];
+    const rowsLegal = document.getElementById('rows-legal');
+    const countLegal = document.getElementById('count-legal');
+
+    function renderLegal(data){
+      if(!rowsLegal) return;
+      rowsLegal.innerHTML = '';
+      const q = (searchEl?.value || '').trim().toLowerCase();
+      let shown = 0;
+      let unansweredCount = 0;
+      
+      for(const d of data){
+        const { id, subject, question, userId, userEmail, phone, to, status, createdAt } = d;
+        const fstr = [subject, question, userId||'', userEmail||'', phone||'', to||''].join(' ').toLowerCase();
+        if(q && !fstr.includes(q)) continue;
+        
+        if (status !== 'answered') unansweredCount++;
+        
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><div class="fw-semibold">${highlight(subject||'(konu yok)')}</div><div class="small-muted">${to||'admin'}</div></td>
+          <td style="max-width:420px"><div class="small" style="white-space:pre-wrap;">${highlight(question||'')}</div></td>
+          <td><div>${userId||'-'}</div><div class="small-muted">${userEmail||''}</div></td>
+          <td><div>${phone||'-'}</div></td>
+          <td><span class="badge rounded-pill ${status==='answered'?'text-bg-success':'text-bg-warning'}">${status||'open'}</span></td>
+          <td>${fmtDate(createdAt)}</td>
+          <td class="text-nowrap">
+            <button class="btn btn-sm btn-outline-success btn-icon me-1" title="Yanıtlandı"><i class="bi bi-check2-circle"></i></button>
+            <button class="btn btn-sm btn-outline-secondary btn-icon me-1" title="Aç (Open)"><i class="bi bi-arrow-counterclockwise"></i></button>
+            <button class="btn btn-sm btn-outline-danger btn-icon me-1" title="Sil"><i class="bi bi-trash"></i></button>
+            <button class="btn btn-sm btn-outline-primary btn-icon" title="Kopyala"><i class="bi bi-clipboard"></i></button>
+          </td>`;
+        
+        const [btnAns, btnOpen, btnDel, btnCopy] = tr.querySelectorAll('button');
+        
+        btnAns.addEventListener('click', async()=> {
+          try {
+            await updateDoc(doc(db,'legal_support',id),{ status:'answered', answeredAt: serverTimestamp() });
+            showToast('Soru yanıtlandı olarak işaretlendi', 'success');
+          } catch(e) {
+            console.error("Yanıtlandı güncelleme hatası:", e);
+            showToast('Güncelleme sırasında hata oluştu', 'danger');
+          }
+        });
+        
+        btnOpen.addEventListener('click', async()=> {
+          try {
+            await updateDoc(doc(db,'legal_support',id),{ status:'open' });
+            showToast('Soru açık olarak işaretlendi', 'success');
+          } catch(e) {
+            console.error("Açma güncelleme hatası:", e);
+            showToast('Güncelleme sırasında hata oluştu', 'danger');
+          }
+        });
+        
+        btnDel.addEventListener('click', async()=> { 
+          if(confirm('Bu hukuki destek kaydını silmek istediğinize emin misiniz?')) {
+            try {
+              await deleteDoc(doc(db,'legal_support',id));
+              showToast('Kayıt başarıyla silindi', 'success');
+            } catch(e) {
+              console.error("Silme hatası:", e);
+              showToast('Silme sırasında hata oluştu', 'danger');
+            }
+          }
+        });
+        
+        btnCopy.addEventListener('click', async()=> {
+          const txt = `Konu: ${subject}
+Soru: ${question}
+Kullanıcı: ${userId||'-'}
+E-posta: ${userEmail||'-'}
+Tel: ${phone||'-'}
+Durum: ${status||'open'}
+Tarih: ${fmtDate(createdAt)}`;
+          try{ 
+            await navigator.clipboard.writeText(txt); 
+            showToast('Panoya kopyalandı!', 'success');
+          } catch(e) {
+            console.error("Kopyalama hatası:", e);
+            showToast('Kopyalama başarısız', 'warning');
+          }
+        });
+        
+        rowsLegal.appendChild(tr);
+        shown++;
+      }
+      
+      if(countLegal) countLegal.textContent = String(shown);
+      
+      // Yanıtlanmamış soru bildirimi
+      if (unansweredCount > 0) {
+        legalNotificationBadge.textContent = unansweredCount;
+        legalNotificationBadge.classList.remove('d-none');
+      } else {
+        legalNotificationBadge.classList.add('d-none');
+      }
+    }
+
+    // LISTINGS
+    let unsubListings = null, cacheListings = [];
+    const rowsListings = document.getElementById('rows-listings');
+    const countListings = document.getElementById('count-listings');
+
+    function renderListings(data){
+      if(!rowsListings) return;
+      rowsListings.innerHTML = '';
+      const q = (searchEl?.value || '').trim().toLowerCase();
+      let shown = 0;
+      for(const d of data){
+        const { id, status, featured, ownerId, createdAt } = d;
+        const title = d.title || d.name || d.summary || d.description || '';
+        const fstr = [title, ownerId||'', status||''].join(' ').toLowerCase();
+        if(q && !fstr.includes(q)) continue;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><div class="fw-semibold">${highlight(title||'(başlık yok)')}</div><div class="small-muted">${ownerId||'-'}</div></td>
+          <td><span class="badge ${status==='published'?'text-bg-success':status==='pending'?'text-bg-warning':'text-bg-secondary'}">${status||'-'}</span></td>
+          <td>${featured?'<span class="badge text-bg-info">Öne Çıkarıldı</span>':'-'}</td>
+          <td>${fmtDate(createdAt)}</td>
+          <td class="text-nowrap">
+            <button class="btn btn-sm btn-outline-success btn-icon me-1" title="Yayınla"><i class="bi bi-broadcast"></i></button>
+            <button class="btn btn-sm btn-outline-secondary btn-icon me-1" title="Bekleme"><i class="bi bi-pause-circle"></i></button>
+            <button class="btn btn-sm btn-outline-warning btn-icon me-1" title="Yayından Kaldır"><i class="bi bi-eye-slash"></i></button>
+            <button class="btn btn-sm btn-outline-info btn-icon me-1" title="Öne Çıkar"><i class="bi bi-stars"></i></button>
+            <button class="btn btn-sm btn-outline-danger btn-icon" title="Sil"><i class="bi bi-trash"></i></button>
+          </td>`;
+        const [btnPub, btnPend, btnUnpub, btnFeat, btnDel] = tr.querySelectorAll('button');
+        
+        btnPub.addEventListener('click', async()=> {
+          try {
+            await updateDoc(doc(db,'listings',id),{ status:'published' });
+            showToast('İlan yayınlandı', 'success');
+          } catch(e) {
+            console.error("Yayınlama hatası:", e);
+            showToast('Yayınlama sırasında hata oluştu', 'danger');
+          }
+        });
+        
+        btnPend.addEventListener('click', async()=> {
+          try {
+            await updateDoc(doc(db,'listings',id),{ status:'pending' });
+            showToast('İlan beklemede olarak işaretlendi', 'success');
+          } catch(e) {
+            console.error("Bekleme hatası:", e);
+            showToast('Güncelleme sırasında hata oluştu', 'danger');
+          }
+        });
+        
+        btnUnpub.addEventListener('click', async()=> {
+          try {
+            const me = auth.currentUser;
+            await updateDoc(doc(db,'listings',id),{ status:'removed', removedAt: serverTimestamp(), removedBy: me?.email||me?.uid||'admin' });
+            showToast('İlan yayından kaldırıldı', 'success');
+          } catch(e) {
+            console.error("Yayından kaldırma hatası:", e);
+            showToast('İşlem sırasında hata oluştu', 'danger');
+          }
+        });
+        
+        btnFeat.addEventListener('click', async()=> {
+          try {
+            const newFeatured = !(featured === true);
+            await updateDoc(doc(db,'listings',id),{ featured: newFeatured });
+            showToast(newFeatured ? 'İlan öne çıkarıldı' : 'İlan öne çıkarılmadan kaldırıldı', 'success');
+          } catch(e) {
+            console.error("Öne çıkarma hatası:", e);
+            showToast('Güncelleme sırasında hata oluştu', 'danger');
+          }
+        });
+        
+        btnDel.addEventListener('click', async()=> { 
+          if(confirm('Bu ilanı tamamen silmek istediğinize emin misiniz? Bu işlem geri alınamaz!')) {
+            try {
+              await deleteDoc(doc(db,'listings',id));
+              showToast('İlan başarıyla silindi', 'success');
+            } catch(e) {
+              console.error("Silme hatası:", e);
+              showToast('Silme sırasında hata oluştu', 'danger');
+            }
+          }
+        });
+        
+        rowsListings.appendChild(tr);
+        shown++;
+      }
+      if(countListings) countListings.textContent = String(shown);
+    }
+
+    // SECONDHAND
+    let unsubSh = null, cacheSh = [];
+    const rowsSh = document.getElementById('rows-sh');
+    const countSh = document.getElementById('count-sh');
+
+    function renderSh(data){
+      if(!rowsSh) return;
+      rowsSh.innerHTML = '';
+      const q = (searchEl?.value || '').trim().toLowerCase();
+      let shown = 0;
+      for(const d of data){
+        const { id, status, featured, ownerId, createdAt } = d;
+        const title = d.title || d.name || d.summary || d.description || '';
+        const fstr = [title, ownerId||'', status||''].join(' ').toLowerCase();
+        if(q && !fstr.includes(q)) continue;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><div class="fw-semibold">${highlight(title||'(başlık yok)')}</div><div class="small-muted">${ownerId||'-'}</div></td>
+          <td><span class="badge ${status==='published'?'text-bg-success':status==='pending'?'text-bg-warning':'text-bg-secondary'}">${status||'-'}</span></td>
+          <td>${featured?'<span class="badge text-bg-info">Öne Çıkarıldı</span>':'-'}</td>
+          <td>${fmtDate(createdAt)}</td>
+          <td class="text-nowrap">
+            <button class="btn btn-sm btn-outline-success btn-icon me-1" title="Yayınla"><i class="bi bi-broadcast"></i></button>
+            <button class="btn btn-sm btn-outline-secondary btn-icon me-1" title="Bekleme"><i class="bi bi-pause-circle"></i></button>
+            <button class="btn btn-sm btn-outline-warning btn-icon me-1" title="Yayından Kaldır"><i class="bi bi-eye-slash"></i></button>
+            <button class="btn btn-sm btn-outline-info btn-icon me-1" title="Öne Çıkar"><i class="bi bi-stars"></i></button>
+            <button class="btn btn-sm btn-outline-danger btn-icon" title="Sil"><i class="bi bi-trash"></i></button>
+          </td>`;
+        const [btnPub, btnPend, btnUnpub, btnFeat, btnDel] = tr.querySelectorAll('button');
+        
+        btnPub.addEventListener('click', async()=> {
+          try {
+            await updateDoc(doc(db,'secondhand',id),{ status:'published' });
+            showToast('2. el ilan yayınlandı', 'success');
+          } catch(e) {
+            console.error("Yayınlama hatası:", e);
+            showToast('Yayınlama sırasında hata oluştu', 'danger');
+          }
+        });
+        
+        btnPend.addEventListener('click', async()=> {
+          try {
+            await updateDoc(doc(db,'secondhand',id),{ status:'pending' });
+            showToast('2. el ilan beklemede olarak işaretlendi', 'success');
+          } catch(e) {
+            console.error("Bekleme hatası:", e);
+            showToast('Güncelleme sırasında hata oluştu', 'danger');
+          }
+        });
+        
+        btnUnpub.addEventListener('click', async()=> {
+          try {
+            const me = auth.currentUser;
+            await updateDoc(doc(db,'secondhand',id),{ status:'removed', removedAt: serverTimestamp(), removedBy: me?.email||me?.uid||'admin' });
+            showToast('2. el ilan yayından kaldırıldı', 'success');
+          } catch(e) {
+            console.error("Yayından kaldırma hatası:", e);
+            showToast('İşlem sırasında hata oluştu', 'danger');
+          }
+        });
+        
+        btnFeat.addEventListener('click', async()=> {
+          try {
+            const newFeatured = !(featured === true);
+            await updateDoc(doc(db,'secondhand',id),{ featured: newFeatured });
+            showToast(newFeatured ? '2. el ilan öne çıkarıldı' : '2. el ilan öne çıkarılmadan kaldırıldı', 'success');
+          } catch(e) {
+            console.error("Öne çıkarma hatası:", e);
+            showToast('Güncelleme sırasında hata oluştu', 'danger');
+          }
+        });
+        
+        btnDel.addEventListener('click', async()=> { 
+          if(confirm('Bu 2. el ilanı tamamen silmek istediğinize emin misiniz? Bu işlem geri alınamaz!')) {
+            try {
+              await deleteDoc(doc(db,'secondhand',id));
+              showToast('2. el ilan başarıyla silindi', 'success');
+            } catch(e) {
+              console.error("Silme hatası:", e);
+              showToast('Silme sırasında hata oluştu', 'danger');
+            }
+          }
+        });
+        
+        rowsSh.appendChild(tr);
+        shown++;
+      }
+      if(countSh) countSh.textContent = String(shown);
+    }
+
+    // USERS
+    let unsubUsers = null, cacheUsers = [];
+    const rowsUsers = document.getElementById('rows-users');
+    const countUsers = document.getElementById('count-users');
+
+    function renderUsers(data){
+      if(!rowsUsers) return;
+      rowsUsers.innerHTML = '';
+      const q = (searchEl?.value || '').trim().toLowerCase();
+      let shown = 0;
+      for(const d of data){
+        const { id, displayName, email, role, status, createdAt } = d;
+        const fstr = [displayName||'', email||'', role||'', status||''].join(' ').toLowerCase();
+        if(q && !fstr.includes(q)) continue;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><div class="fw-semibold">${highlight(displayName||'(isim yok)')}</div><div class="small-muted">${email||'-'}</div></td>
+          <td><span class="badge ${role==='admin'?'text-bg-primary':'text-bg-secondary'}">${role||'user'}</span></td>
+          <td>${status||'-'}</td>
+          <td>${fmtDate(createdAt)}</td>
+          <td class="text-nowrap">
+            <button class="btn btn-sm btn-outline-info btn-icon me-1" title="Admin Yap"><i class="bi bi-shield-check"></i></button>
+            <button class="btn btn-sm btn-outline-warning btn-icon me-1" title="Kullanıcı Yap"><i class="bi bi-person"></i></button>
+            <button class="btn btn-sm btn-outline-danger btn-icon" title="Sil"><i class="bi bi-trash"></i></button>
+          </td>`;
+        const [btnAdmin, btnUser, btnDel] = tr.querySelectorAll('button');
+        
+        btnAdmin.addEventListener('click', async()=> {
+          if(confirm('Bu kullanıcıyı admin yapmak istediğinize emin misiniz?')) {
+            try {
+              await updateDoc(doc(db,'users',id),{ role:'admin' });
+              showToast('Kullanıcı admin yapıldı', 'success');
+            } catch(e) {
+              console.error("Admin yapma hatası:", e);
+              showToast('İşlem sırasında hata oluştu', 'danger');
+            }
+          }
+        });
+        
+        btnUser.addEventListener('click', async()=> {
+          if(confirm('Bu kullanıcıyı normal kullanıcı yapmak istediğinize emin misiniz?')) {
+            try {
+              await updateDoc(doc(db,'users',id),{ role:'user' });
+              showToast('Kullanıcı normal kullanıcı yapıldı', 'success');
+            } catch(e) {
+              console.error("Kullanıcı yapma hatası:", e);
+              showToast('İşlem sırasında hata oluştu', 'danger');
+            }
+          }
+        });
+        
+        btnDel.addEventListener('click', async()=> { 
+          if(confirm('Kullanıcı hesabını silmek istediğinize emin misiniz? Bu işlem geri alınamaz!')) {
+            try {
+              await deleteDoc(doc(db,'users',id));
+              showToast('Kullanıcı hesabı silindi', 'success');
+            } catch(e) {
+              console.error("Silme hatası:", e);
+              showToast('Silme sırasında hata oluştu', 'danger');
+            }
+          }
+        });
+        
+        rowsUsers.appendChild(tr);
+        shown++;
+      }
+      if(countUsers) countUsers.textContent = String(shown);
+    }
+
+    // Dinleyicileri başlat
+    function startListeners(){
+      // Legal Support dinleyicisi
+      if(unsubLegal) unsubLegal();
+      unsubLegal = onSnapshot(query(collection(db, 'legal_support'), orderBy('createdAt', 'desc')), (snap) => {
+        cacheLegal = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderLegal(cacheLegal);
+      }, (err) => {
+        console.error("Legal Support dinleyici hatası:", err);
+        showToast('Veri alımında hata oluştu', 'danger');
+      });
+
+      // Listings dinleyicisi
+      if(unsubListings) unsubListings();
+      unsubListings = onSnapshot(query(collection(db, 'listings'), orderBy('createdAt', 'desc')), (snap) => {
+        cacheListings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderListings(cacheListings);
+      }, (err) => {
+        console.error("Listings dinleyici hatası:", err);
+        showToast('Veri alımında hata oluştu', 'danger');
+      });
+
+      // Secondhand dinleyicisi
+      if(unsubSh) unsubSh();
+      unsubSh = onSnapshot(query(collection(db, 'secondhand'), orderBy('createdAt', 'desc')), (snap) => {
+        cacheSh = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderSh(cacheSh);
+      }, (err) => {
+        console.error("Secondhand dinleyici hatası:", err);
+        showToast('Veri alımında hata oluştu', 'danger');
+      });
+
+      // Users dinleyicisi
+      if(unsubUsers) unsubUsers();
+      unsubUsers = onSnapshot(query(collection(db, 'users'), orderBy('createdAt', 'desc')), (snap) => {
+        cacheUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderUsers(cacheUsers);
+      }, (err) => {
+        console.error("Users dinleyici hatası:", err);
+        showToast('Veri alımında hata oluştu', 'danger');
+      });
+    }
+
+    // Dinleyicileri durdur
+    function stopListeners(){
+      if(unsubLegal) { unsubLegal(); unsubLegal = null; }
+      if(unsubListings) { unsubListings(); unsubListings = null; }
+      if(unsubSh) { unsubSh(); unsubSh = null; }
+      if(unsubUsers) { unsubUsers(); unsubUsers = null; }
+    }
+
+    // Arama kutusu dinleyicisi
+    searchEl?.addEventListener('input', () => {
+      renderLegal(cacheLegal);
+      renderListings(cacheListings);
+      renderSh(cacheSh);
+      renderUsers(cacheUsers);
+    });
+
+    // Yenile butonu
+    refreshBtn?.addEventListener('click', () => {
+      startListeners();
+      showToast('Veriler yenilendi', 'success');
+    });
+
+    // CSV dışa aktarma
+    exportBtn?.addEventListener('click', () => {
+      const activeTab = document.querySelector('.nav-pills .nav-link.active')?.id;
+      let data = [], filename = 'export.csv', headers = [];
+      
+      if(activeTab === 'tab-legal') {
+        data = cacheLegal;
+        filename = 'hukuki-destek.csv';
+        headers = ['ID', 'Konu', 'Soru', 'Kullanıcı ID', 'E-posta', 'Telefon', 'Durum', 'Oluşturulma Tarihi'];
+      } else if(activeTab === 'tab-listings') {
+        data = cacheListings;
+        filename = 'ilanlar.csv';
+        headers = ['ID', 'Başlık', 'Durum', 'Öne Çıkarılmış', 'Sahip ID', 'Oluşturulma Tarihi'];
+      } else if(activeTab === 'tab-sh') {
+        data = cacheSh;
+        filename = 'ikinci-el.csv';
+        headers = ['ID', 'Başlık', 'Durum', 'Öne Çıkarılmış', 'Sahip ID', 'Oluşturulma Tarihi'];
+      } else if(activeTab === 'tab-users') {
+        data = cacheUsers;
+        filename = 'kullanicilar.csv';
+        headers = ['ID', 'Ad Soyad', 'E-posta', 'Rol', 'Durum', 'Oluşturulma Tarihi'];
+      } else {
+        showToast('Dışa aktarılacak veri bulunamadı', 'warning');
+        return;
+      }
+      
+      if(data.length === 0) {
+        showToast('Dışa aktarılacak veri bulunamadı', 'warning');
+        return;
+      }
+      
+      let csvContent = headers.join(',') + '\n';
+      
+      for(const item of data) {
+        let row = [];
+        
+        if(activeTab === 'tab-legal') {
+          row = [
+            item.id || '',
+            `"${(item.subject || '').replace(/"/g, '""')}"`,
+            `"${(item.question || '').replace(/"/g, '""')}"`,
+            item.userId || '',
+            item.userEmail || '',
+            item.phone || '',
+            item.status || '',
+            item.createdAt ? fmtDate(item.createdAt) : ''
+          ];
+        } else if(activeTab === 'tab-listings') {
+          const title = item.title || item.name || item.summary || item.description || '';
+          row = [
+            item.id || '',
+            `"${title.replace(/"/g, '""')}"`,
+            item.status || '',
+            item.featured ? 'Evet' : 'Hayır',
+            item.ownerId || '',
+            item.createdAt ? fmtDate(item.createdAt) : ''
+          ];
+        } else if(activeTab === 'tab-sh') {
+          const title = item.title || item.name || item.summary || item.description || '';
+          row = [
+            item.id || '',
+            `"${title.replace(/"/g, '""')}"`,
+            item.status || '',
+            item.featured ? 'Evet' : 'Hayır',
+            item.ownerId || '',
+            item.createdAt ? fmtDate(item.createdAt) : ''
+          ];
+        } else if(activeTab === 'tab-users') {
+          row = [
+            item.id || '',
+            `"${(item.displayName || '').replace(/"/g, '""')}"`,
+            item.email || '',
+            item.role || '',
+            item.status || '',
+            item.createdAt ? fmtDate(item.createdAt) : ''
+          ];
+        }
+        
+        csvContent += row.join(',') + '\n';
+      }
+      
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      showToast(`${filename} dosyası indiriliyor`, 'success');
+    });
+
+    // Çıkış butonu
+    logoutBtn?.addEventListener('click', async() => {
+      try {
+        await signOut(auth);
+        showToast('Başarıyla çıkış yapıldı', 'success');
+      } catch(e) {
+        console.error("Çıkış hatası:", e);
+        showToast('Çıkış sırasında hata oluştu', 'danger');
+      }
+    });
+
+    // Kimlik doğrulama durumu dinleyicisi
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        // Kullanıcı giriş yaptı
+        whoami.textContent = user.email;
+        logoutBtn?.classList.remove('d-none');
+        
+        try {
+          // Kullanıcı rolünü kontrol et
+          const userDoc = await getDoc(doc(db, 'users', user.uid));
+          if (userDoc.exists() && userDoc.data().role === 'admin') {
+            // Admin erişimi var
+            panelView.classList.remove('d-none');
+            startListeners();
+          } else {
+            // Admin erişimi yok
+            showAccessDenied('Bu panele erişim için yönetici yetkilerine sahip olmanız gerekiyor.');
+            stopListeners();
+          }
+        } catch(e) {
+          console.error("Kullanıcı rolü kontrol hatası:", e);
+          showAccessDenied('Kullanıcı bilgileri alınırken bir hata oluştu.');
+          stopListeners();
+        }
+      } else {
+        // Kullanıcı çıkış yaptı
+        whoami.textContent = '';
+        logoutBtn?.classList.add('d-none');
+        panelView.classList.add('d-none');
+        stopListeners();
+      }
+    });
+  </script>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,598 @@
+﻿<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>İlan Ekle – 2. El, Ev Arkadaşı, Ev İlanı, Part-time İş</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Stil -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+  <style>
+    :root{
+      --bg:#f5f7fb; --chip:#eef2ff; --chip-text:#2b3a67;
+      --grad:linear-gradient(135deg,#6ea8fe 0%, #9b8bff 50%, #ff7ac3 100%);
+    }
+    html,body{height:100%}
+    body{ background:var(--bg); min-height:100dvh; }
+    .wrap{ max-width:980px; }
+    .hero{ background:var(--grad); color:#fff; border-radius:18px; box-shadow:0 10px 30px rgba(20,31,56,.12); }
+    .card{ border:0; box-shadow:0 10px 30px rgba(20,31,56,.08); }
+    .help{ opacity:.8 }
+    .chip{ background:var(--chip); color:var(--chip-text); padding:.25rem .6rem; border-radius:999px; font-size:.8rem; }
+
+    /* Uploader */
+    .drop{ border:2px dashed rgba(0,0,0,.15); border-radius:14px; background:#fff; padding:14px; text-align:center; transition:.2s; }
+    .drop.drag{ background:#f0f7ff; border-color:#7aa6ff }
+    .thumb-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px; }
+    .thumb{ position:relative; border:1px solid rgba(0,0,0,.08); border-radius:12px; overflow:hidden; background:#fff; }
+    .thumb img{ width:100%; height:120px; object-fit:cover; display:block; }
+    .thumb .bar{ position:absolute; left:0; right:0; bottom:0; height:6px; background:rgba(0,0,0,.06) }
+    .thumb .bar>div{ height:100%; width:0%; background:#0d6efd; transition:width .2s }
+    .thumb .close{ position:absolute; top:6px; right:6px; border:0; border-radius:999px; width:30px; height:30px; background:rgba(0,0,0,.55); color:#fff; display:flex; align-items:center; justify-content:center; }
+    .thumb .badge-cover{ position:absolute; left:6px; top:6px; background:#ffd43b; color:#111; border-radius:999px; font-size:.75rem; padding:.2rem .45rem; }
+
+    .pill .nav-link{ border-radius:999px; }
+  </style>
+</head>
+<body>
+  <script src="cordova.js"></script>
+  <div id="appNav"></div>
+
+  <main class="container py-4 wrap">
+    <header class="hero p-3 p-md-4 mb-3">
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <div class="me-auto">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="chip"><i class="bi bi-bag-heart me-1"></i> 2. El</span>
+            <span class="chip"><i class="bi bi-people me-1"></i> Ev Arkadaşı</span>
+            <span class="chip"><i class="bi bi-house-heart me-1"></i> Ev İlanı</span>
+            <span class="chip"><i class="bi bi-briefcase me-1"></i> Part-time İş</span>
+          </div>
+          <h1 class="h4 m-0 mt-2">Yeni İlan Ekle</h1>
+          <div class="opacity-75 small">Fotoğrafları sürükleyip bırakabilir veya dosya seçebilirsiniz. Maks. 6 fotoğraf.</div>
+        </div>
+        <a class="btn btn-outline-light" href="dashboard.html"><i class="bi bi-speedometer2"></i> Dashboard</a>
+      </div>
+    </header>
+
+    <div id="alertBox" class="alert d-none" role="alert"></div>
+
+    <ul class="nav nav-pills pill mb-3" id="postTabs" role="tablist">
+      <li class="nav-item"><button class="nav-link active" id="tab-secondhand" data-bs-toggle="pill" data-bs-target="#pane-secondhand" type="button"><i class="bi bi-bag-heart me-1"></i> 2. El İlanı</button></li>
+      <li class="nav-item"><button class="nav-link" id="tab-roommate"   data-bs-toggle="pill" data-bs-target="#pane-roommate"   type="button"><i class="bi bi-people me-1"></i> Ev Arkadaşı İlanı</button></li>
+      <li class="nav-item"><button class="nav-link" id="tab-rental"     data-bs-toggle="pill" data-bs-target="#pane-rental"     type="button"><i class="bi bi-house-heart me-1"></i> Ev İlanı (Kiralık/Satılık)</button></li>
+      <li class="nav-item"><button class="nav-link" id="tab-job"        data-bs-toggle="pill" data-bs-target="#pane-job"        type="button"><i class="bi bi-briefcase me-1"></i> Part-time İş</button></li>
+    </ul>
+
+    <div class="tab-content">
+      <!-- ========================= 1) 2. EL ========================= -->
+      <div class="tab-pane fade show active" id="pane-secondhand">
+        <div class="card mb-4"><div class="card-body p-4">
+          <form id="formSecond" class="row g-3" novalidate>
+            <div class="col-12">
+              <label class="form-label">Başlık</label>
+              <input id="title" class="form-control" placeholder="Örn: IKEA masa – az kullanılmış" required>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label">Kategori</label>
+              <select id="category" class="form-select" required>
+                <option value="">Seçin…</option><option>Mobilya</option><option>Elektronik</option><option>Ev Dekor</option><option>Kitap</option><option>Diğer</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label">Durum</label>
+              <select id="condition" class="form-select" required>
+                <option value="">Seçin…</option><option>Yeni</option><option>Az kullanılmış</option><option>İyi</option><option>Yıpranmış</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-6"><label class="form-label">Şehir</label><input id="city" class="form-control" list="cityList" placeholder="İstanbul" required></div>
+            <div class="col-12 col-md-6"><label class="form-label">İlçe</label><input id="district" class="form-control" placeholder="Kadıköy"></div>
+            <div class="col-12 col-md-6"><label class="form-label">Fiyat (₺)</label><input id="price" type="number" min="0" step="1" class="form-control" placeholder="Örn: 2500"><div class="form-text help">Boş bırakırsan "fiyat belirtilmemiş" gösterilir.</div></div>
+            <div class="col-12"><label class="form-label">Açıklama</label><textarea id="description" class="form-control" rows="4" placeholder="Ürünün durumu, teslimat, pazarlık vb."></textarea></div>
+
+            <!-- Foto -->
+            <div class="col-12">
+              <label class="form-label d-flex align-items-center gap-2"><i class="bi bi-images"></i> Fotoğraflar <span class="text-muted small">(en fazla 6 • her biri ≤ <strong>20 MB</strong>)</span></label>
+              <div id="dropSecond" class="drop mb-2">
+                <div class="mb-2"><i class="bi bi-cloud-arrow-up" style="font-size:28px"></i></div>
+                <div class="mb-2">Fotoğrafları buraya bırak ya da</div>
+                <div><input id="fileSecond" type="file" accept="image/jpeg,image/png,image/webp" multiple class="visually-hidden"><label id="pickSecond" for="fileSecond" class="btn btn-sm btn-outline-primary mb-0">Dosya Seç</label></div>
+              </div>
+              <div id="thumbsSecond" class="thumb-grid"></div>
+              <div class="form-text help">İlk fotoğraf kapak olur (sürükleyip sıralayabilirsiniz).</div>
+            </div>
+
+            <div class="col-12 d-grid d-sm-flex gap-2">
+              <button id="saveSecond" class="btn btn-primary btn-lg flex-grow-1" type="submit"><i class="bi bi-plus-circle me-1"></i> Yayınla</button>
+              <a class="btn btn-outline-secondary" href="my-secondhand.html">Benim 2. El İlanlarım</a>
+            </div>
+          </form>
+        </div></div>
+      </div>
+
+      <!-- ========================= 2) EV ARKADAŞI ========================= -->
+      <div class="tab-pane fade" id="pane-roommate">
+        <div class="card mb-4"><div class="card-body p-4">
+          <form id="formRoommate" class="row g-3" novalidate>
+            <div class="col-12"><label class="form-label">Başlık <span class="text-danger">*</span></label><input id="rmTitle" class="form-control" placeholder="Örn: Kadıköy'de ev arkadaşı arıyorum" required></div>
+            <div class="col-12 col-md-6"><label class="form-label">Şehir <span class="text-danger">*</span></label><input id="rmCity" class="form-control" list="cityList" placeholder="İstanbul" required></div>
+            <div class="col-12 col-md-6"><label class="form-label">İlçe</label><input id="rmDistrict" class="form-control" placeholder="Kadıköy"></div>
+            <div class="col-12 col-md-4"><label class="form-label">Bütçe / Kira Payı (₺)</label><input id="rmBudget" type="number" min="0" step="1" class="form-control" placeholder="Örn: 8000"></div>
+            <div class="col-12 col-md-4"><label class="form-label">Giriş Tarihi</label><input id="rmDate" type="date" class="form-control"></div>
+            <div class="col-12 col-md-4"><label class="form-label">Cinsiyet Tercihi</label><select id="rmGender" class="form-select"><option value="any">Farketmez</option><option value="female">Kadın</option><option value="male">Erkek</option></select></div>
+            <div class="col-12 col-md-4"><label class="form-label">Sigara</label><select id="rmSmoke" class="form-select"><option value="any">Farketmez</option><option value="no">Sigara içilmez</option><option value="yes">Sigara içilebilir</option></select></div>
+            <div class="col-12 col-md-4"><label class="form-label">Evcil Hayvan</label><select id="rmPets" class="form-select"><option value="any">Farketmez</option><option value="no">Evcil hayvan yok</option><option value="yes">Evcil hayvan var / kabul</option></select></div>
+            <div class="col-12"><label class="form-label">Açıklama</label><textarea id="rmDesc" class="form-control" rows="4" placeholder="Evin konumu, oda bilgisi, paylaşım kuralları, depozito vb."></textarea></div>
+
+            <!-- Foto -->
+            <div class="col-12">
+              <label class="form-label d-flex align-items-center gap-2"><i class="bi bi-images"></i> Fotoğraflar <span class="text-muted small">(en fazla 6 • her biri ≤ <strong>20 MB</strong>)</span></label>
+              <div id="rmDrop" class="drop mb-2">
+                <div class="mb-2"><i class="bi bi-cloud-arrow-up" style="font-size:28px"></i></div>
+                <div class="mb-2">Fotoğrafları buraya bırak ya da</div>
+                <div><input id="rmFile" type="file" accept="image/jpeg,image/png,image/webp" multiple class="visually-hidden"><label id="rmPickBtn" for="rmFile" class="btn btn-sm btn-outline-primary mb-0">Dosya Seç</label></div>
+              </div>
+              <div id="rmThumbs" class="thumb-grid"></div>
+              <div class="form-text help">İlk fotoğraf kapak olur (sürükleyip sıralayabilirsiniz).</div>
+            </div>
+
+            <div class="col-12 d-grid d-sm-flex gap-2">
+              <button id="rmSaveBtn" class="btn btn-primary btn-lg flex-grow-1" type="submit"><i class="bi bi-check-circle me-1"></i> Yayınla</button>
+              <a class="btn btn-outline-secondary" href="dashboard.html#roommates">Benim Ev Arkadaşı İlanlarım</a>
+            </div>
+          </form>
+        </div></div>
+      </div>
+
+      <!-- ========================= 3) EV İLANI (KİRALIK/SATILIK) ========================= -->
+      <div class="tab-pane fade" id="pane-rental">
+        <div class="card mb-4"><div class="card-body p-4">
+          <form id="formRental" class="row g-3" novalidate>
+            <div class="col-12"><label class="form-label">Başlık <span class="text-danger">*</span></label><input id="reTitle" class="form-control" placeholder="Örn: Bornova'da 2+1 kiralık daire" required></div>
+            <div class="col-12 col-md-4"><label class="form-label">İlan Türü <span class="text-danger">*</span></label><select id="reListingType" class="form-select" required><option value="kiralik">Kiralık</option><option value="satilik">Satılık</option></select></div>
+            <div class="col-12 col-md-4"><label class="form-label">Konut Tipi</label><select id="rePropType" class="form-select"><option value="daire">Daire</option><option value="oda">Oda</option><option value="studio">Stüdyo</option><option value="mustakil">Müstakil</option><option value="diger">Diğer</option></select></div>
+            <div class="col-12 col-md-4"><label class="form-label">Oda Sayısı</label><select id="reRooms" class="form-select"><option value="1+0">1+0</option><option value="1+1">1+1</option><option value="2+1">2+1</option><option value="3+1">3+1</option><option value="4+1">4+1</option><option value="4+1+">4+1+</option></select></div>
+            <div class="col-12 col-md-4"><label class="form-label">Metrekare (m²)</label><input id="reSize" type="number" min="0" step="1" class="form-control" placeholder="Örn: 90"></div>
+            <div class="col-12 col-md-4"><label class="form-label">Eşyalı</label><select id="reFurnished" class="form-select"><option value="no">Hayır</option><option value="yes">Evet</option></select></div>
+            <div class="col-12 col-md-4"><label class="form-label">Fiyat (₺) <span class="text-danger">*</span></label><input id="rePrice" type="number" min="0" step="1" class="form-control" placeholder="Örn: 18000" required></div>
+            <div class="col-12 col-md-4"><label class="form-label">Depozito (₺)</label><input id="reDeposit" type="number" min="0" step="1" class="form-control" placeholder="Örn: 18000"></div>
+            <div class="col-12 col-md-4"><label class="form-label">Aidat (₺)</label><input id="reDues" type="number" min="0" step="1" class="form-control" placeholder="Örn: 350"></div>
+            <div class="col-12 col-md-6"><label class="form-label">Şehir <span class="text-danger">*</span></label><input id="reCity" class="form-control" list="cityList" placeholder="İzmir" required></div>
+            <div class="col-12 col-md-6"><label class="form-label">İlçe</label><input id="reDistrict" class="form-control" placeholder="Bornova"></div>
+            <div class="col-12"><label class="form-label">Açıklama</label><textarea id="reDesc" class="form-control" rows="4" placeholder="Ulaşım, bina yaşı, ısınma, bina özellikleri vb."></textarea></div>
+
+            <!-- Foto -->
+            <div class="col-12">
+              <label class="form-label d-flex align-items-center gap-2"><i class="bi bi-images"></i> Fotoğraflar <span class="text-muted small">(en fazla 6 • her biri ≤ <strong>20 MB</strong>)</span></label>
+              <div id="reDrop" class="drop mb-2">
+                <div class="mb-2"><i class="bi bi-cloud-arrow-up" style="font-size:28px"></i></div>
+                <div class="mb-2">Fotoğrafları buraya bırak ya da</div>
+                <div><input id="reFile" type="file" accept="image/jpeg,image/png,image/webp" multiple class="visually-hidden"><label id="rePickBtn" for="reFile" class="btn btn-sm btn-outline-primary mb-0">Dosya Seç</label></div>
+              </div>
+              <div id="reThumbs" class="thumb-grid"></div>
+              <div class="form-text help">İlk fotoğraf kapak olur (sürükleyip sıralayabilirsiniz).</div>
+            </div>
+
+            <div class="col-12 d-grid d-sm-flex gap-2">
+              <button id="reSaveBtn" class="btn btn-primary btn-lg flex-grow-1" type="submit"><i class="bi bi-house-check me-1"></i> Yayınla</button>
+              <a class="btn btn-outline-secondary" href="dashboard.html#rentals">Benim Ev İlanlarım</a>
+            </div>
+          </form>
+        </div></div>
+      </div>
+
+      <!-- ========================= 4) PART-TIME / GIG İŞ — İŞ VEREN & İŞ ARAYAN ========================= -->
+      <div class="tab-pane fade" id="pane-job">
+        <div class="card mb-4"><div class="card-body p-4">
+
+          <!-- Rol Seçimi -->
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div class="btn-group" role="group" aria-label="role">
+              <input type="radio" class="btn-check" name="jobRole" id="roleEmployer" autocomplete="off" checked>
+              <label class="btn btn-outline-primary" for="roleEmployer"><i class="bi bi-briefcase-fill me-1"></i> İş Verenim</label>
+
+              <input type="radio" class="btn-check" name="jobRole" id="roleSeeker" autocomplete="off">
+              <label class="btn btn-outline-primary" for="roleSeeker"><i class="bi bi-person-badge me-1"></i> İş Arıyorum</label>
+            </div>
+            <span class="text-muted small">Tek seferlik (saatlik/günlük) ya da part-time işler desteklenir.</span>
+          </div>
+
+          <!-- ===== İŞ VEREN FORMU ===== -->
+          <form id="formJobEmp" class="row g-3" novalidate>
+            <div class="col-12"><label class="form-label">Başlık <span class="text-danger">*</span></label><input id="empTitle" class="form-control" placeholder="Örn: Cumartesi 6 saatlik servis personeli" required></div>
+            <div class="col-12 col-md-4">
+              <label class="form-label">İş Türü <span class="text-danger">*</span></label>
+              <div class="d-flex gap-3">
+                <label class="form-check"><input class="form-check-input" type="radio" name="empKind" id="empKindGig" value="gig" checked> Tek Seferlik (Gig)</label>
+                <label class="form-check"><input class="form-check-input" type="radio" name="empKind" id="empKindPT" value="part_time"> Part-time</label>
+              </div>
+            </div>
+            <div class="col-12 col-md-4"><label class="form-label">Sektör</label><select id="empSector" class="form-select"><option>Yiyecek-İçecek</option><option>Perakende</option><option>Eğitim</option><option>Ofis/İdari</option><option>Lojistik</option><option>Etkinlik</option><option>Diğer</option></select></div>
+            <div class="col-12 col-md-4"><label class="form-label">Şehir <span class="text-danger">*</span></label><input id="empCity" class="form-control" list="cityList" placeholder="İstanbul" required></div>
+            <div class="col-12 col-md-4"><label class="form-label">İlçe</label><input id="empDistrict" class="form-control" placeholder="Beşiktaş"></div>
+
+            <!-- GIG -->
+            <div id="empGigBox" class="row g-3 border rounded-3 p-3 m-0">
+              <div class="col-12 col-md-4"><label class="form-label">Tarih</label><input id="empGigDate" type="date" class="form-control"></div>
+              <div class="col-12 col-md-4"><label class="form-label">Başlangıç Saati</label><input id="empGigStart" type="time" class="form-control"></div>
+              <div class="col-12 col-md-4"><label class="form-label">Süre (saat)</label><input id="empGigHours" type="number" min="1" step="0.5" class="form-control" placeholder="Örn: 6"></div>
+              <div class="col-12 col-md-4"><label class="form-label">Ücret Türü</label><select id="empGigPayType" class="form-select"><option value="hourly" selected>Saatlik</option><option value="daily">Günlük</option></select></div>
+              <div class="col-12 col-md-4"><label class="form-label">Ücret (₺)</label><input id="empGigPay" type="number" min="0" step="1" class="form-control" placeholder="Örn: 300"></div>
+            </div>
+
+            <!-- PART-TIME -->
+            <div id="empPTBox" class="row g-3 border rounded-3 p-3 m-0 d-none">
+              <div class="col-12 col-md-4"><label class="form-label">Haftalık Saat</label><input id="empPTWeeklyHours" type="number" min="1" step="1" class="form-control" placeholder="Örn: 24"></div>
+              <div class="col-12 col-md-4"><label class="form-label">Ücret Türü</label><select id="empPTPayType" class="form-select"><option value="hourly">Saatlik</option><option value="monthly" selected>Aylık</option></select></div>
+              <div class="col-12 col-md-4"><label class="form-label">Ücret (₺)</label><input id="empPTPay" type="number" min="0" step="1" class="form-control" placeholder="Örn: 14000"></div>
+              <div class="col-12"><label class="form-label">Çalışma Günleri</label>
+                <div class="d-flex flex-wrap gap-3">
+                  <label class="form-check"><input class="form-check-input" type="checkbox" value="Pzt"> Pzt</label>
+                  <label class="form-check"><input class="form-check-input" type="checkbox" value="Sal"> Sal</label>
+                  <label class="form-check"><input class="form-check-input" type="checkbox" value="Çar"> Çar</label>
+                  <label class="form-check"><input class="form-check-input" type="checkbox" value="Per"> Per</label>
+                  <label class="form-check"><input class="form-check-input" type="checkbox" value="Cum"> Cum</label>
+                  <label class="form-check"><input class="form-check-input" type="checkbox" value="Cmt"> Cmt</label>
+                  <label class="form-check"><input class="form-check-input" type="checkbox" value="Paz"> Paz</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12"><label class="form-label">Yetkinlik / Etiketler</label><input id="empSkills" class="form-control" placeholder="Örn: servis, kasa, İngilizce (virgül ile ayır)"></div>
+            <div class="col-12"><label class="form-label">Açıklama</label><textarea id="empDesc" class="form-control" rows="4" placeholder="Görevler, kıyafet, ödeme, iletişim vb."></textarea></div>
+
+            <!-- Görseller -->
+            <div class="col-12">
+              <label class="form-label d-flex align-items-center gap-2"><i class="bi bi-images"></i> Görseller (opsiyonel) <span class="text-muted small">(en fazla 6 • her biri ≤ <strong>20 MB</strong>)</span></label>
+              <div id="empDrop" class="drop mb-2">
+                <div class="mb-2"><i class="bi bi-cloud-arrow-up" style="font-size:28px"></i></div><div class="mb-2">Görselleri buraya bırak ya da</div>
+                <div><input id="empFile" type="file" accept="image/jpeg,image/png,image/webp" multiple class="visually-hidden"><label id="empPickBtn" for="empFile" class="btn btn-sm btn-outline-primary mb-0">Dosya Seç</label></div>
+              </div>
+              <div id="empThumbs" class="thumb-grid"></div>
+            </div>
+
+            <div class="col-12 d-grid d-sm-flex gap-2">
+              <button id="empSaveBtn" class="btn btn-primary btn-lg flex-grow-1" type="submit"><i class="bi bi-briefcase-fill me-1"></i> İlanı Yayınla</button>
+              <a class="btn btn-outline-secondary" href="dashboard.html#jobs">Benim İş İlanlarım</a>
+            </div>
+          </form>
+
+          <!-- ===== İŞ ARAYAN FORMU ===== -->
+          <form id="formJobSeek" class="row g-3 d-none" novalidate>
+            <div class="col-12"><label class="form-label">Başlık <span class="text-danger">*</span></label><input id="seekTitle" class="form-control" placeholder="Örn: Öğrenciyim — hafta sonu saatlik garsonluk arıyorum" required></div>
+            <div class="col-12 col-md-4"><label class="form-label">Tercih</label><select id="seekKind" class="form-select"><option value="any">Farketmez</option><option value="gig">Tek Seferlik (Gig)</option><option value="part_time">Part-time</option></select></div>
+            <div class="col-12 col-md-4"><label class="form-label">Sektör</label><select id="seekSector" class="form-select"><option>Yiyecek-İçecek</option><option>Perakende</option><option>Eğitim</option><option>Ofis/İdari</option><option>Lojistik</option><option>Etkinlik</option><option>Diğer</option></select></div>
+            <div class="col-12 col-md-4"><label class="form-label">Şehir <span class="text-danger">*</span></label><input id="seekCity" class="form-control" list="cityList" placeholder="İstanbul" required></div>
+            <div class="col-12 col-md-4"><label class="form-label">İlçe</label><input id="seekDistrict" class="form-control" placeholder="Kadıköy"></div>
+            <div class="col-12 col-md-4"><label class="form-label">Beklenti Ücret Türü</label><select id="seekPayType" class="form-select"><option value="hourly">Saatlik</option><option value="daily">Günlük</option><option value="monthly">Aylık</option><option value="none" selected>Belirtmek İstemiyorum</option></select></div>
+            <div class="col-12 col-md-4"><label class="form-label">Beklenen Ücret (₺)</label><input id="seekPay" type="number" min="0" step="1" class="form-control" placeholder="Opsiyonel"></div>
+            <div class="col-12 col-md-4"><label class="form-label">Müsaitlik Başlangıcı</label><input id="seekStart" type="date" class="form-control"></div>
+            <div class="col-12"><label class="form-label">Yetkinlik / Etiketler</label><input id="seekSkills" class="form-control" placeholder="Örn: servis, kasa, barista, iletişim (virgül ile ayır)"></div>
+            <div class="col-12"><label class="form-label">Kendini Tanıt / Uygunluk</label><textarea id="seekDesc" class="form-control" rows="4" placeholder="Deneyim, uygun gün/saatler, sertifikalar vb."></textarea></div>
+
+            <!-- Görsel -->
+            <div class="col-12">
+              <label class="form-label d-flex align-items-center gap-2"><i class="bi bi-images"></i> Görseller (opsiyonel) <span class="text-muted small">(en fazla 6 • her biri ≤ <strong>20 MB</strong>)</span></label>
+              <div id="seekDrop" class="drop mb-2">
+                <div class="mb-2"><i class="bi bi-cloud-arrow-up" style="font-size:28px"></i></div><div class="mb-2">Görselleri buraya bırak ya da</div>
+                <div><input id="seekFile" type="file" accept="image/jpeg,image/png,image/webp" multiple class="visually-hidden"><label id="seekPickBtn" for="seekFile" class="btn btn-sm btn-outline-primary mb-0">Dosya Seç</label></div>
+              </div>
+              <div id="seekThumbs" class="thumb-grid"></div>
+            </div>
+
+            <div class="col-12 d-grid d-sm-flex gap-2">
+              <button id="seekSaveBtn" class="btn btn-primary btn-lg flex-grow-1" type="submit"><i class="bi bi-person-plus-fill me-1"></i> Profil İlanı Yayınla</button>
+              <a class="btn btn-outline-secondary" href="dashboard.html#jobs">Benim İş Başvurularım</a>
+            </div>
+          </form>
+
+        </div></div>
+      </div>
+    </div>
+
+    <!-- Şehir önerileri -->
+    <datalist id="cityList">
+      <option>Adana</option><option>Adıyaman</option><option>Afyonkarahisar</option><option>Ağrı</option><option>Amasya</option>
+      <option>Ankara</option><option>Antalya</option><option>Artvin</option><option>Aydın</option><option>Balıkesir</option>
+      <option>Bilecik</option><option>Bingöl</option><option>Bitlis</option><option>Bolu</option><option>Burdur</option>
+      <option>Bursa</option><option>Çanakkale</option><option>Çankırı</option><option>Çorum</option><option>Denizli</option>
+      <option>Diyarbakır</option><option>Edirne</option><option>Elazığ</option><option>Erzincan</option><option>Erzurum</option>
+      <option>Eskişehir</option><option>Gaziantep</option><option>Giresun</option><option>Gümüşhane</option><option>Hakkari</option>
+      <option>Hatay</option><option>Isparta</option><option>Mersin</option><option>İstanbul</option><option>İzmir</option>
+      <option>Kars</option><option>Kastamonu</option><option>Kayseri</option><option>Kırklareli</option><option>Kırşehir</option>
+      <option>Kocaeli</option><option>Konya</option><option>Kütahya</option><option>Malatya</option><option>Manisa</option>
+      <option>Kahramanmaraş</option><option>Mardin</option><option>Muğla</option><option>Muş</option><option>Nevşehir</option>
+      <option>Niğde</option><option>Ordu</option><option>Rize</option><option>Sakarya</option><option>Samsun</option>
+      <option>Siirt</option><option>Sinop</option><option>Sivas</option><option>Tekirdağ</option><option>Tokat</option>
+      <option>Trabzon</option><option>Tunceli</option><option>Şanlıurfa</option><option>Uşak</option><option>Van</option>
+      <option>Yozgat</option><option>Zonguldak</option><option>Aksaray</option><option>Bayburt</option><option>Karaman</option>
+      <option>Kırıkkale</option><option>Batman</option><option>Şırnak</option><option>Bartın</option><option>Ardahan</option>
+      <option>Iğdır</option><option>Yalova</option><option>Karabük</option><option>Kilis</option><option>Osmaniye</option>
+      <option>Düzce</option>
+    </datalist>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Firebase + App -->
+  <script type="module" src="js/firebase-init.js"></script>
+  <script type="module" src="js/nav.js"></script>
+  <script type="module" src="js/auth-guard.js"></script>
+
+  <!-- Parça 2 ve Parça 3 scriptleri sayfanın sonunda -->
+  <script type="module">
+    import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-storage.js";
+    import { auth } from './js/firebase-init.js';
+
+    // Uyarı kutusu
+    const alertBox = document.getElementById('alertBox');
+    function showAlert(type,msg,timeout=3500){
+      alertBox.className='alert alert-'+type; alertBox.textContent=msg;
+      alertBox.classList.remove('d-none'); if(timeout) setTimeout(()=>alertBox.classList.add('d-none'),timeout);
+    }
+    // Basit TR normalize + token
+    window.normalizeTR = (s='') => s.toLowerCase()
+      .replace(/ç/g,'c').replace(/ğ/g,'g').replace(/[ıiİ]/g,'i')
+      .replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u')
+      .replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+    window.STOPWORDS = new Set(['ve','ile','da','de','mi','mı','mu','mü','ya','yada','veya','bir','şu','bu','o','için','gibi','ki','çok','az','olan','olanlar','üzerine','üst','alt','en','hem','her']);
+    window.buildTokens = (q) => {
+      const norm = normalizeTR(q||'');
+      const toks = Array.from(new Set(norm.split(' ').filter(w => w && w.length>=2 && !STOPWORDS.has(w))));
+      return toks.slice(0,50);
+    };
+    window.buildRoommateTerms = (p) => buildTokens(`${p.title||''} ${p.description||''} ${p.city||''} ${p.district||''} ${p.genderPref||''} ${p.smoking||''} ${p.pets||''}`);
+    window.buildRentalTerms   = (p) => buildTokens(`${p.title||''} ${p.description||''} ${p.city||''} ${p.district||''} ${p.listingType||''} ${p.propertyType||''} ${p.rooms||''} ${p.furnished?'esyalı':'esyali degil'} ${p.sizeM2||''}`);
+    window.buildJobEmployerTerms = (p)=>{
+      const bag = [p.title,p.sector,p.city,p.district,p.jobKind,(p.jobKind==='gig'?(p.payType||''):(p.ptPayType||'')),...(p.skills||[])].join(' ');
+      return buildTokens(bag);
+    };
+    window.buildJobSeekerTerms = (p)=>{
+      const bag = [p.title,p.sector,p.city,p.district,p.prefKind,p.payTypePref||'',...(p.skills||[])].join(' ');
+      return buildTokens(bag);
+    };
+
+    // DOM yardımcıları
+    window.$  = (s, r=document) => r.querySelector(s);
+    window.$$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+    window.val = id => (document.getElementById(id)?.value || '').trim();
+    window.num = id => { const v=(document.getElementById(id)?.value||'').trim(); return v?Number(v):null; };
+    window.csv = id => val(id).split(',').map(s=>s.trim()).filter(Boolean).slice(0,20);
+
+    // Upload yardımcıları
+    const MAX_FILES=6, MAX_MB=20, MAX_BYTES=MAX_MB*1024*1024, COMPRESS_FROM_MB=5, COMPRESS_FROM_BYTES=COMPRESS_FROM_MB*1024*1024;
+    function isHeic(name='', type=''){ return /heic|heif/i.test(type) || /\.(heic|heif)$/i.test(name); }
+    async function transcodeToJpegIfNeeded(file){
+      if (file.size<=COMPRESS_FROM_BYTES && !/png/i.test(file.type)) return file;
+      const url=URL.createObjectURL(file);
+      try{
+        const img=new Image(); await new Promise((res,rej)=>{img.onload=res; img.onerror=()=>rej(new Error('Görsel yüklenemedi'));}); img.src=url;
+      }catch{ URL.revokeObjectURL(url); return file; }
+      const img=new Image(); img.src=url; await img.decode().catch(()=>{});
+      const MAX_DIM=2000, scale=Math.min(1, MAX_DIM/Math.max(img.naturalWidth,img.naturalHeight));
+      const w=Math.max(1,Math.round(img.naturalWidth*scale)), h=Math.max(1,Math.round(img.naturalHeight*scale));
+      const canvas=document.createElement('canvas'); canvas.width=w; canvas.height=h; const ctx=canvas.getContext('2d',{alpha:false}); ctx.drawImage(img,0,0,w,h);
+      const blob=await new Promise(res=>canvas.toBlob(res,'image/jpeg',0.85)); URL.revokeObjectURL(url);
+      if(!blob) return file;
+      if (blob.size<file.size || /png|heic|heif/i.test(file.type)){ return new File([blob], (file.name||'photo').replace(/\.(\w+)$/,'.jpg'), {type:'image/jpeg'}); }
+      return file;
+    }
+
+    // Storage uploader — secondhand/<uid>/<sessionId>/...
+    window.createUploader = function({ pickBtn, fileInput, dropEl, listEl, storageBase='secondhand', onStateChange }){
+      const storage = getStorage(); const sessionId=Date.now().toString()+'_'+Math.floor(Math.random()*1e6);
+      const items=[]; // { file, fullPath, url, progress, state }
+
+      function emit(){ onStateChange?.({uploading: items.some(p=>p.state==='uploading'), count: items.length}); }
+      if (pickBtn && pickBtn.tagName!=='LABEL') pickBtn.addEventListener('click', ()=> fileInput?.click?.());
+      fileInput.addEventListener('change', e=>{ handleFiles(e.target.files); fileInput.value=''; });
+      ;['dragenter','dragover'].forEach(ev=> dropEl.addEventListener(ev, e=>{ e.preventDefault(); e.stopPropagation(); dropEl.classList.add('drag'); }));
+      ;['dragleave','drop'].forEach(ev=> dropEl.addEventListener(ev, e=>{ e.preventDefault(); e.stopPropagation(); dropEl.classList.remove('drag'); }));
+      dropEl.addEventListener('drop', e=> handleFiles(e.dataTransfer.files));
+
+      function handleFiles(list){
+        const arr=Array.from(list||[]).filter(f=>f.type.startsWith('image/'));
+        if(!arr.length) return;
+        const tooBig=arr.filter(f=>f.size>MAX_BYTES);
+        if(tooBig.length) showAlert('warning', tooBig.map(f=>`"${f.name}"`).join(', ') + ` ${MAX_MB} MB sınırını aşıyor. Eklenmedi.`);
+        const heics=arr.filter(f=>isHeic(f.name,f.type));
+        if(heics.length) showAlert('warning', heics.map(f=>`"${f.name}"`).join(', ') + ' HEIC/HEIF formatında. Lütfen JPEG/PNG/WEBP yükleyin.');
+        const candidates=arr.filter(f=>f.size<=MAX_BYTES && !isHeic(f.name,f.type));
+        const room=MAX_FILES-items.length; if(room<=0){ showAlert('warning',`Maksimum ${MAX_FILES} fotoğraf yükleyebilirsiniz.`); return; }
+        candidates.slice(0,room).forEach(f=> queueUpload(f));
+      }
+      function queueUpload(file){ const it={file, fullPath:null, url:null, progress:0, state:'idle'}; items.push(it); render(); upload(it); }
+      async function upload(it){
+        const u = auth.currentUser; if(!u){ showAlert('warning','Giriş gerekli.'); return; }
+        it.state='uploading'; emit();
+        const prepared = await transcodeToJpegIfNeeded(it.file);
+        const safeName=(prepared.name||'photo').replace(/[^\w.\-]+/g,'_');
+        const path=`${storageBase}/${u.uid}/${sessionId}/${Date.now()}_${safeName}`;
+        const storageRef=ref(storage,path);
+        const task=uploadBytesResumable(storageRef, prepared, {contentType: prepared.type||'image/jpeg'});
+        task.on('state_changed', snap=>{ it.progress=Math.round(100*snap.bytesTransferred/snap.totalBytes); render(); },
+          err=>{ console.error(err); it.state='error'; render(); showAlert('danger','Yüklenemedi: '+(err?.code||err?.message||err)); },
+          async()=>{ it.state='done'; it.fullPath=path; it.url=await getDownloadURL(task.snapshot.ref); render(); }
+        );
+      }
+      function removePhoto(i){ const p=items[i]; if(!p) return; if(p.fullPath) deleteObject(ref(getStorage(),p.fullPath)).catch(()=>{}); items.splice(i,1); render(); }
+      // Drag-sıralama
+      let dragI=null;
+      listEl.addEventListener('dragstart', e=>{ const i=e.target?.closest?.('[data-i]')?.dataset?.i; if(i==null) return; dragI=Number(i); e.dataTransfer.effectAllowed='move'; });
+      listEl.addEventListener('dragover', e=>{ if(dragI==null) return; e.preventDefault(); const over=e.target?.closest?.('[data-i]'); if(!over) return; const oi=Number(over.dataset.i); if(oi===dragI) return; const moved=items.splice(dragI,1)[0]; items.splice(oi,0,moved); dragI=oi; render(); });
+      listEl.addEventListener('dragend', ()=> dragI=null);
+
+      function render(){
+        listEl.innerHTML='';
+        items.forEach((p,i)=>{
+          const card=document.createElement('div'); card.className='thumb'; card.setAttribute('data-i',i); card.draggable=true;
+          const img=document.createElement('img'); img.src=p.url || URL.createObjectURL(p.file); card.appendChild(img);
+          if(i===0){ const b=document.createElement('div'); b.className='badge-cover'; b.textContent='Kapak'; card.appendChild(b); }
+          const bar=document.createElement('div'); bar.className='bar'; const fill=document.createElement('div'); fill.style.width=(p.progress||0)+'%'; bar.appendChild(fill); card.appendChild(bar);
+          const x=document.createElement('button'); x.type='button'; x.className='close'; x.innerHTML='<i class="bi bi-x-lg"></i>'; x.onclick=()=>removePhoto(i); card.appendChild(x);
+          listEl.appendChild(card);
+        });
+        emit();
+      }
+      return { getUploading:()=>items.some(p=>p.state==='uploading'), getUrls:()=>items.filter(p=>p.state==='done'&&p.url).map(p=>p.url), reset:()=>{ items.splice(0); listEl.innerHTML=''; emit(); } };
+    };
+  </script>
+  <script type="module">
+    import { auth, db } from './js/firebase-init.js';
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
+    import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+
+    let currentUser=null;
+    onAuthStateChanged(auth, u=> currentUser=u);
+
+    // ---- 2. EL ----
+    const saveSecondBtn=document.getElementById('saveSecond');
+    const upSecond = createUploader({ pickBtn:document.getElementById('pickSecond'), fileInput:document.getElementById('fileSecond'), dropEl:document.getElementById('dropSecond'), listEl:document.getElementById('thumbsSecond'), storageBase:'secondhand', onStateChange:({uploading})=> saveSecondBtn.disabled=uploading });
+    function busySecond(b){ saveSecondBtn.disabled=b||upSecond.getUploading(); saveSecondBtn.innerHTML=b?'<span class="spinner-border spinner-border-sm me-2"></span>Yayınlanıyor…':'<i class="bi bi-plus-circle me-1"></i> Yayınla'; }
+    document.getElementById('formSecond').addEventListener('submit', async e=>{
+      e.preventDefault(); if(!currentUser){ alert('Giriş gerekli.'); return; } if(upSecond.getUploading()){ alert('Fotoğraflar yükleniyor.'); return; }
+      const title=val('title'), city=val('city'), category=val('category'), condition=val('condition');
+      if(!title||!city||!category||!condition){ alert('Başlık, şehir, kategori, durum zorunludur.'); return; }
+      const urls=upSecond.getUrls(); const cover=urls[0]||null; busySecond(true);
+      try{
+        await addDoc(collection(db,'secondhand_posts'), {
+          title, category, condition, city, district:val('district')||null,
+          price:num('price'), description:val('description')||null,
+          images: urls.length?urls:null, cover,
+          ownerId: currentUser.uid, ownerName: currentUser.displayName || (currentUser.email||'').split('@')[0],
+          status:'active', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+        });
+        location.replace('dashboard.html');
+      }catch(err){ console.error(err); alert('İlan kaydedilemedi: '+(err?.code||err?.message||'bilinmeyen hata')); }
+      finally{ busySecond(false); }
+    });
+
+    // ---- EV ARKADAŞI ----
+    const rmSaveBtn=document.getElementById('rmSaveBtn');
+    const upRm=createUploader({ pickBtn:document.getElementById('rmPickBtn'), fileInput:document.getElementById('rmFile'), dropEl:document.getElementById('rmDrop'), listEl:document.getElementById('rmThumbs'), storageBase:'secondhand', onStateChange:({uploading})=> rmSaveBtn.disabled=uploading });
+    function busyRm(b){ rmSaveBtn.disabled=b||upRm.getUploading(); rmSaveBtn.innerHTML=b?'<span class="spinner-border spinner-border-sm me-2"></span>Yayınlanıyor…':'<i class="bi bi-check-circle me-1"></i> Yayınla'; }
+    document.getElementById('formRoommate').addEventListener('submit', async e=>{
+      e.preventDefault(); if(!currentUser){ alert('Giriş gerekli.'); return; } if(upRm.getUploading()){ alert('Fotoğraflar yükleniyor.'); return; }
+      const title=val('rmTitle'), city=val('rmCity'); if(!title||!city){ alert('Başlık ve şehir zorunludur.'); return; }
+      const urls=upRm.getUrls(); const cover=urls[0]||null;
+      const payload={
+        type:'roommate', title, description:val('rmDesc')||null, city, district:val('rmDistrict')||null,
+        budget:num('rmBudget'), availableFrom:val('rmDate')||null, genderPref:val('rmGender'), smoking:val('rmSmoke'), pets:val('rmPets'),
+        images: urls.length?urls:null, cover,
+        ownerId: currentUser.uid, ownerName: currentUser.displayName || (currentUser.email||'').split('@')[0],
+        status:'active', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+      };
+      payload.searchTerms=buildRoommateTerms(payload);
+      busyRm(true);
+      try{ await addDoc(collection(db,'listings'), payload); location.replace('dashboard.html#roommates'); }
+      catch(err){ console.error(err); alert('İlan kaydedilemedi: '+(err?.code||err?.message||'bilinmeyen hata')); }
+      finally{ busyRm(false); }
+    });
+
+    // ---- EV İLANI ----
+    const reSaveBtn=document.getElementById('reSaveBtn');
+    const upRe=createUploader({ pickBtn:document.getElementById('rePickBtn'), fileInput:document.getElementById('reFile'), dropEl:document.getElementById('reDrop'), listEl:document.getElementById('reThumbs'), storageBase:'secondhand', onStateChange:({uploading})=> reSaveBtn.disabled=uploading });
+    function busyRe(b){ reSaveBtn.disabled=b||upRe.getUploading(); reSaveBtn.innerHTML=b?'<span class="spinner-border spinner-border-sm me-2"></span>Yayınlanıyor…':'<i class="bi bi-house-check me-1"></i> Yayınla'; }
+    document.getElementById('formRental').addEventListener('submit', async e=>{
+      e.preventDefault(); if(!currentUser){ alert('Giriş gerekli.'); return; } if(upRe.getUploading()){ alert('Fotoğraflar yükleniyor.'); return; }
+      const title=val('reTitle'), city=val('reCity'), price=val('rePrice'); if(!title||!city||!price){ alert('Başlık, şehir ve fiyat zorunludur.'); return; }
+      const urls=upRe.getUrls(); const cover=urls[0]||null;
+      const payload={
+        type:'rental', title, description:val('reDesc')||null, city, district:val('reDistrict')||null,
+        listingType:val('reListingType'), propertyType:val('rePropType'), rooms:val('reRooms'),
+        sizeM2:num('reSize'), furnished: (val('reFurnished')==='yes'), price:Number(price), deposit:num('reDeposit'), dues:num('reDues'),
+        images: urls.length?urls:null, cover,
+        ownerId: currentUser.uid, ownerName: currentUser.displayName || (currentUser.email||'').split('@')[0],
+        status:'active', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+      };
+      payload.searchTerms=buildRentalTerms(payload);
+      busyRe(true);
+      try{ await addDoc(collection(db,'listings'), payload); location.replace('dashboard.html#rentals'); }
+      catch(err){ console.error(err); alert('İlan kaydedilemedi: '+(err?.code||err?.message||'bilinmeyen hata')); }
+      finally{ busyRe(false); }
+    });
+
+    // ---- PART-TIME / GIG İŞ: rol & tür görünürlüğü ----
+    const empForm = $('#formJobEmp'), seekForm=$('#formJobSeek');
+    $('#roleEmployer').addEventListener('change', ()=>{ if($('#roleEmployer').checked){ empForm.classList.remove('d-none'); seekForm.classList.add('d-none'); }});
+    $('#roleSeeker').addEventListener('change',  ()=>{ if($('#roleSeeker').checked){  empForm.classList.add('d-none');    seekForm.classList.remove('d-none'); }});
+    const gigBox=$('#empGigBox'), ptBox=$('#empPTBox');
+    $$('input[name="empKind"]').forEach(r=> r.addEventListener('change', ()=>{ const isGig=$('#empKindGig').checked; gigBox.classList.toggle('d-none',!isGig); ptBox.classList.toggle('d-none',isGig); }));
+
+    // ---- İŞ VEREN SUBMIT ----
+    const empBtn=$('#empSaveBtn');
+    const upEmp=createUploader({ pickBtn:$('#empPickBtn'), fileInput:$('#empFile'), dropEl:$('#empDrop'), listEl:$('#empThumbs'), storageBase:'secondhand', onStateChange:({uploading})=> empBtn.disabled=uploading });
+    $('#formJobEmp').addEventListener('submit', async e=>{
+      e.preventDefault(); if(!currentUser){ alert('Giriş gerekli.'); return; } if(upEmp.getUploading()){ alert('Görseller yükleniyor.'); return; }
+      const title=val('empTitle'), city=val('empCity'); if(!title||!city){ alert('Başlık ve Şehir zorunludur.'); return; }
+      const jobKind=$('#empKindGig').checked?'gig':'part_time', skills=csv('empSkills'), urls=upEmp.getUrls(); const cover=urls[0]||null;
+      const gig={ date:val('empGigDate')||null, startTime:val('empGigStart')||null, hours:num('empGigHours'), payType:val('empGigPayType')||null, pay:num('empGigPay') };
+      const pt ={ weeklyHours:num('empPTWeeklyHours'), ptPayType:val('empPTPayType')||null, ptPay:num('empPTPay'), days: $$('#empPTBox .form-check-input:checked').map(x=>x.value) };
+      const payload={
+        type:'job', jobMode:'employer', jobKind, sector:val('empSector')||null,
+        title, city, district:val('empDistrict')||null,
+        description:val('empDesc')||null, skills,
+        gig: jobKind==='gig'?gig:null, partTime: jobKind==='part_time'?pt:null,
+        images: urls.length?urls:null, cover,
+        ownerId: currentUser.uid, ownerName: currentUser.displayName || (currentUser.email||'').split('@')[0],
+        status:'active', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+      };
+      payload.searchTerms=buildJobEmployerTerms(payload);
+      empBtn.disabled=true; const old=empBtn.innerHTML; empBtn.innerHTML='<span class="spinner-border spinner-border-sm me-2"></span>Yayınlanıyor…';
+      try{ await addDoc(collection(db,'listings'), payload); location.replace('dashboard.html#jobs'); }
+      catch(err){ console.error(err); alert('Kaydedilemedi: '+(err?.code||err?.message||'bilinmeyen hata')); }
+      finally{ empBtn.disabled=false; empBtn.innerHTML=old; }
+    });
+
+    // ---- İŞ ARAYAN SUBMIT ----
+    const seekBtn=$('#seekSaveBtn');
+    const upSeek=createUploader({ pickBtn:$('#seekPickBtn'), fileInput:$('#seekFile'), dropEl:$('#seekDrop'), listEl:$('#seekThumbs'), storageBase:'secondhand', onStateChange:({uploading})=> seekBtn.disabled=uploading });
+    $('#formJobSeek').addEventListener('submit', async e=>{
+      e.preventDefault(); if(!currentUser){ alert('Giriş gerekli.'); return; } if(upSeek.getUploading()){ alert('Görseller yükleniyor.'); return; }
+      const title=val('seekTitle'), city=val('seekCity'); if(!title||!city){ alert('Başlık ve Şehir zorunludur.'); return; }
+      const urls=upSeek.getUrls(); const cover=urls[0]||null; const skills=csv('seekSkills');
+      const payload={
+        type:'job', jobMode:'seeker', prefKind: $('#seekKind').value,
+        sector:val('seekSector')||null, title, city, district:val('seekDistrict')||null,
+        payTypePref:val('seekPayType')||null, expectedPay:num('seekPay'), availableFrom:val('seekStart')||null,
+        description:val('seekDesc')||null, skills, images: urls.length?urls:null, cover,
+        ownerId: currentUser.uid, ownerName: currentUser.displayName || (currentUser.email||'').split('@')[0],
+        status:'active', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+      };
+      payload.searchTerms=buildJobSeekerTerms(payload);
+      seekBtn.disabled=true; const old=seekBtn.innerHTML; seekBtn.innerHTML='<span class="spinner-border spinner-border-sm me-2"></span>Yayınlanıyor…';
+      try{ await addDoc(collection(db,'listings'), payload); location.replace('dashboard.html#jobs'); }
+      catch(err){ console.error(err); alert('Kaydedilemedi: '+(err?.code||err?.message||'bilinmeyen hata')); }
+      finally{ seekBtn.disabled=false; seekBtn.innerHTML=old; }
+    });
+
+    // ---- URL parametre ile ön seçim (?mode=seeker|employer&kind=gig|part_time) ----
+    const params=new URLSearchParams(location.search);
+    const mode=params.get('mode'), kind=params.get('kind');
+    if(mode==='seeker'){ $('#roleSeeker').checked=true; $('#roleSeeker').dispatchEvent(new Event('change')); }
+    if(mode==='employer'){ $('#roleEmployer').checked=true; $('#roleEmployer').dispatchEvent(new Event('change')); }
+    if(kind && (kind==='gig'||kind==='part_time')){ if(kind==='gig') $('#empKindGig').checked=true; else $('#empKindPT').checked=true; $$('#formJobEmp input[name="empKind"]')[0].dispatchEvent(new Event('change')); }
+  </script>
+
+  <!-- sayfa sonu -->
+</body>
+</html>
+<!--
+NOT / KURALLAR:
+- Firestore Rules: "listings" için type == "job" (ve roomate/rental) create izni açık olmalı.
+  Daha önce önerilen kurallar: roommate + rental + job (jobMode: employer|seeker, jobKind: gig|part_time).
+- Storage Rules: secondhand/<uid>/... 20MB limit, jpeg/png/webp; HEIC reddedilir (UI buna göre).
+- Yönlendirme: Kaydetme sonrası dashboard.html#jobs / #rentals / #roommates adreslerine gidilir.
+
+Önerilen indeksler:
+1) listings: city + jobMode (+ jobKind) için composite index (filter + orderBy createdAt DESC).
+2) listings: searchTerms array-contains sorguları — tek alan index otomatik; combine gerekiyorsa composite ekleyin.
+3) secondhand_posts: createdAt DESC sıralama için (city vs. ile birlikteyse) composite index.
+
+Kullanım:
+- İş veren akışı: “İş Türü” seçimine göre GIG/Part-time kutuları açılır; ücret türleri (saatlik/günlük/aylık) desteği var.
+- İş arayan akışı: Tercihler (any/gig/part_time), ücret beklentisi (hourly/daily/monthly/none) ve müsaitlik tarihi.
+- URL ile ön seçim: /secondhand-post.html?mode=seeker&kind=gig
+-->

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>İlan Detayı</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    :root{ --primary-color:#4e73df; --secondary-color:#6f42c1; --accent-color:#36b9cc; }
+    body{ background:linear-gradient(135deg,#f5f7fa 0%,#e4e8f5 100%); font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; min-height:100vh; }
+    .listing-container{ background:#fff; border-radius:16px; box-shadow:0 5px 20px rgba(0,0,0,.08); overflow:hidden; margin-bottom:2rem; }
+    .carousel-item img{ height:420px; object-fit:cover; width:100%; }
+    .carousel-control-prev,.carousel-control-next{ width:50px;height:50px;background:rgba(0,0,0,.3);border-radius:50%;top:50%;transform:translateY(-50%);margin:0 15px; }
+    .listing-header{ padding:1.25rem 1.25rem 1rem; border-bottom:1px solid #eee; }
+    .listing-content{ padding:1.25rem; }
+    .owner-card{ background:linear-gradient(135deg,#f8f9fc 0%,#e9ecef 100%); border-radius:12px; border:none; transition:.3s; }
+    .owner-card:hover{ transform:translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,.1); }
+    .price-tag{ font-size:1.6rem; font-weight:800; color:var(--primary-color); }
+    .feature-badge{ background:linear-gradient(135deg,var(--primary-color) 0%,var(--secondary-color) 100%); color:#fff; padding:.45rem .9rem; border-radius:25px; font-weight:500; }
+    .section-title{ color:#2d3748; font-weight:700; margin-bottom:.85rem; padding-bottom:.5rem; border-bottom:2px solid var(--primary-color); }
+    .btn-primary{ background:linear-gradient(135deg,var(--primary-color) 0%,var(--secondary-color) 100%); border:none; border-radius:8px; padding:.7rem 1.2rem; font-weight:700; transition:.3s; }
+    .btn-primary:hover{ transform:translateY(-2px); box-shadow:0 4px 8px rgba(67,97,238,.3); }
+    .favorite-btn{ width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem; }
+    .owner-avatar{ width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--primary-color); box-shadow:0 2px 8px rgba(0,0,0,.1); }
+    .error-container{ text-align:center; padding:2rem; background:#fff; border-radius:16px; box-shadow:0 5px 20px rgba(0,0,0,.08); }
+    .kv{ display:grid; grid-template-columns: 180px 1fr; gap:.5rem 1rem; }
+    .kv div.label{ color:#555; font-weight:600; }
+    .pill{ display:inline-flex; align-items:center; gap:.4rem; background:#f1f5ff; border:1px solid #e2e8ff; color:#1f2a5a; border-radius:999px; padding:.25rem .6rem; font-size:.85rem; }
+    .meta{ color:#667085; font-size:.9rem; }
+    .divider{ height:1px; background:#eee; margin:1rem 0; }
+    .map-embed{ width:100%; min-height:260px; border:0; border-radius:12px; }
+  </style>
+</head>
+<body>
+  <div id="appNav"></div>
+
+  <div class="container py-4" style="max-width: 1000px;">
+    <div id="root">
+      <div class="text-center py-5">
+        <div class="spinner-border text-primary" style="width:3rem;height:3rem" role="status">
+          <span class="visually-hidden">Yükleniyor...</span>
+        </div>
+        <p class="mt-3 fs-5">İlan yükleniyor...</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module" src="js/firebase-init.js"></script>
+  <script type="module" src="js/nav.js"></script>
+
+  <script type="module">
+    import { auth, db } from './js/firebase-init.js';
+    import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js';
+    import {
+      doc, getDoc, setDoc, deleteDoc, serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js';
+
+    const p = new URLSearchParams(location.search);
+    const id = p.get('id');
+    let   kind = (p.get('kind')||'').toLowerCase() || null; // secondhand | roommate | rental | job (opsiyonel)
+    const root = document.getElementById('root');
+    let uid = null;
+
+    function showError(message, details=''){
+      root.innerHTML = `
+        <div class="error-container">
+          <i class="fas fa-exclamation-triangle fa-3x text-danger mb-3"></i>
+          <h4 class="mb-3">${message}</h4>
+          ${details ? `<p class="text-muted mb-3">${details}</p>` : ''}
+          <a href="search.html" class="btn btn-primary mt-2">İlanlara Gözat</a>
+          <button onclick="location.reload()" class="btn btn-outline-primary mt-2 ms-2">
+            <i class="fas fa-redo"></i> Tekrar Dene
+          </button>
+        </div>`;
+    }
+    if(!id){ showError('İlan bulunamadı','Geçerli bir ilan ID\'si belirtilmemiş.'); throw new Error('missing id'); }
+
+    // --- Yardımcılar
+    const FALLBACK_AVATAR = 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_960_720.png';
+    const TRYfmt = new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY'});
+
+    function pickOwnerUid(x){
+      return x?.ownerUid || x?.ownerId || x?.createdBy || x?.userId || x?.uid || null;
+    }
+    function fullNameFromUser(user){
+      const dn = user?.displayName && user.displayName.trim();
+      const fn = user?.firstName && user.firstName.trim();
+      const ln = user?.lastName && user.lastName.trim();
+      if (dn) return dn;
+      if (fn || ln) return [fn, ln].filter(Boolean).join(' ');
+      if (user?.email) return user.email.split('@')[0];
+      return 'İsimsiz Kullanıcı';
+    }
+    function buildImageArray(x){
+      const arr = Array.isArray(x?.images) ? x.images.slice() : [];
+      const singles = [x?.cover, x?.coverUrl, x?.photoURL, x?.imageURL, x?.image, x?.thumbnailURL].filter(u => typeof u === 'string' && u);
+      for(const u of singles){ if(!arr.includes(u)) arr.push(u); }
+      return arr;
+    }
+    function tsToDate(ts){
+      try{ return ts?.toDate ? ts.toDate() : (ts ? new Date(ts) : null); }catch{ return null; }
+    }
+    function tsToStr(ts){ const d = tsToDate(ts); return d ? d.toLocaleString('tr-TR') : ''; }
+    const yesNo = v => v===true ? 'Evet' : v===false ? 'Hayır' : '';
+
+    // Etiket rozeti
+    const badge = (icon,text)=> `<span class="pill"><i class="${icon}"></i> ${text}</span>`;
+
+    // -------------------------------------------------------------------
+    // Tüm türler için "girilen alanları" toparlayan dönüştürücüler
+    // -------------------------------------------------------------------
+    function rowsSecondhand(x){
+      const rows = [];
+      if (x.category)  rows.push(['Kategori', x.category]);
+      if (x.condition) rows.push(['Durum', x.condition]);
+      if (typeof x.price==='number') rows.push(['Fiyat', TRYfmt.format(x.price)]);
+      if (x.brand)     rows.push(['Marka', x.brand]);
+      if (x.model)     rows.push(['Model', x.model]);
+      if (x.city)      rows.push(['Şehir', x.city]);
+      if (x.district)  rows.push(['İlçe', x.district]);
+      if (x.delivery)  rows.push(['Teslimat', x.delivery]);
+      if (x.warranty)  rows.push(['Garanti', x.warranty]);
+      return rows;
+    }
+    function rowsRoommate(x){
+      const rows = [];
+      if (typeof x.budget==='number') rows.push(['Bütçe', TRYfmt.format(x.budget)]);
+      if (x.rmDate || x.moveIn) rows.push(['Giriş Tarihi', x.rmDate || x.moveIn]);
+      if (x.gender || x.rmGender) rows.push(['Cinsiyet Tercihi', (x.gender||x.rmGender)]);
+      if (x.smoking!=null || x.rmSmoke) rows.push(['Sigara', (x.rmSmoke==='no'?'İçilmez':x.rmSmoke==='yes'?'İçilebilir': yesNo(x.smoking))]);
+      if (x.pet!=null || x.rmPets) rows.push(['Evcil Hayvan', (x.rmPets==='no'?'Yok':x.rmPets==='yes'?'Var/Kabul': yesNo(x.pet))]);
+      if (x.rooms) rows.push(['Oda', x.rooms]);
+      if (x.city) rows.push(['Şehir', x.city]);
+      if (x.district) rows.push(['İlçe', x.district]);
+      return rows;
+    }
+    function rowsRental(x){
+      const rows = [];
+      if (x.rooms || x.propertyType) rows.push(['Oda / Tip', x.rooms || x.propertyType]);
+      if (typeof x.price==='number') rows.push(['Kira', TRYfmt.format(x.price)]);
+      if (typeof x.deposit==='number') rows.push(['Depozito', TRYfmt.format(x.deposit)]);
+      if (x.size || x.m2) rows.push(['Metrekare', (x.size||x.m2)+' m²']);
+      if (x.floor!=null) rows.push(['Kat', x.floor]);
+      if (x.furnished!=null) rows.push(['Eşyalı', yesNo(x.furnished)]);
+      if (x.heating) rows.push(['Isıtma', x.heating]);
+      if (x.maintenance!=null) rows.push(['Aidat', TRYfmt.format(x.maintenance)]);
+      if (x.city) rows.push(['Şehir', x.city]);
+      if (x.district) rows.push(['İlçe', x.district]);
+      if (x.address) rows.push(['Adres', x.address]);
+      return rows;
+    }
+    function rowsJob(x){
+      const rows = [];
+      const role = x.jobRole==='employer' ? 'İş Veren' : 'İş Arayan';
+      rows.push(['Rol', role]);
+      const pay = x.gigPay ?? x.ptPay ?? x.jobPay;
+      if (typeof pay==='number') rows.push(['Ücret', TRYfmt.format(pay)]);
+      if (x.sector || x.empSector || x.seekSector) rows.push(['Sektör', x.sector || x.empSector || x.seekSector]);
+      if (x.kind || x.empKind || x.seekKind) rows.push(['Çalışma Şekli', x.kind || x.empKind || x.seekKind]);
+      if (x.days && Array.isArray(x.days)) rows.push(['Günler', x.days.join(', ')]);
+      if (x.hours) rows.push(['Saatler', x.hours]);
+      if (x.empSkills || x.seekSkills){
+        const tags = (x.empSkills||x.seekSkills).split(',').map(s=>s.trim()).filter(Boolean);
+        if (tags.length) rows.push(['Yetenekler', tags.map(t=>badge('fa-solid fa-hashtag', t)).join(' ')]);
+      }
+      if (x.city) rows.push(['Şehir', x.city]);
+      if (x.district) rows.push(['İlçe', x.district]);
+      return rows;
+    }
+
+    // Tüm alanları (kullanıcı girişli muhtemel alanlar) dök – opsiyonel
+    function rowsAllFields(x){
+      const omit = new Set(['images','photos','cover','coverUrl','photoURL','imageURL','image','thumbnailURL','ownerId','ownerUid','createdAt','updatedAt','uid','userId','createdBy','type','jobRole']);
+      const rows = [];
+      Object.keys(x||{}).forEach(k=>{
+        if (omit.has(k)) return;
+        const v = x[k];
+        if (v==null || v==='') return;
+        if (typeof v==='object') return; // karmaşık tipleri tabloya sokma
+        let val = v;
+        if (k.toLowerCase().includes('price') || k.toLowerCase().includes('pay') || k.toLowerCase().includes('budget') || k==='deposit' || k==='maintenance'){
+          const num = Number(v);
+          if (!Number.isNaN(num)) val = TRYfmt.format(num);
+        }
+        rows.push([k, String(val)]);
+      });
+      return rows;
+    }
+
+    // Görünür özellik etiketleri
+    function featurePills(kind, x){
+      const pills = [];
+      if (kind==='secondhand'){
+        if (x.category)  pills.push(badge('fa-solid fa-tag', x.category));
+        if (x.condition) pills.push(badge('fa-regular fa-thumbs-up', x.condition));
+        if (typeof x.price==='number') pills.push(badge('fa-solid fa-turkish-lira-sign', TRYfmt.format(x.price)));
+      } else if (kind==='roommate'){
+        if (typeof x.budget==='number') pills.push(badge('fa-solid fa-wallet', TRYfmt.format(x.budget)));
+        if (x.rmGender || x.gender) pills.push(badge('fa-solid fa-user', (x.rmGender||x.gender)));
+        if (x.rmSmoke || x.smoking!=null) pills.push(badge('fa-solid fa-ban-smoking', (x.rmSmoke==='no'?'Sigara Yok':x.rmSmoke==='yes'?'Sigara Var': (x.smoking?'Sigara İçilir':'Sigara İçilmez'))));
+      } else if (kind==='rental'){
+        if (x.rooms || x.propertyType) pills.push(badge('fa-solid fa-house', x.rooms||x.propertyType));
+        if (typeof x.price==='number') pills.push(badge('fa-solid fa-turkish-lira-sign', TRYfmt.format(x.price)));
+        if (x.furnished!=null) pills.push(badge('fa-solid fa-couch', x.furnished?'Eşyalı':'Eşyasız'));
+      } else if (kind==='job'){
+        const role = x.jobRole==='employer' ? 'İş Veren' : 'İş Arayan';
+        pills.push(badge('fa-solid fa-briefcase', role));
+        const pay = x.gigPay ?? x.ptPay ?? x.jobPay;
+        if (typeof pay==='number') pills.push(badge('fa-solid fa-turkish-lira-sign', TRYfmt.format(pay)));
+        if (x.sector || x.empSector || x.seekSector) pills.push(badge('fa-solid fa-industry', x.sector||x.empSector||x.seekSector));
+      }
+      return pills.join(' ');
+    }
+
+    async function detectKindById(){
+      // Önce secondhand kontrol et; yoksa listings
+      try{
+        const sh = await getDoc(doc(db,'secondhand_posts', id));
+        if (sh.exists()) return 'secondhand';
+      }catch{}
+      try{
+        const li = await getDoc(doc(db,'listings', id));
+        if (li.exists()){
+          const t = (li.data().type||'').toLowerCase();
+          if (['roommate','rental','job'].includes(t)) return t;
+          return 'roommate';
+        }
+      }catch{}
+      return null;
+    }
+
+    async function loadDetail(){
+      try{
+        if (!kind) kind = await detectKindById();
+        if (!kind) { showError('İlan bulunamadı','Kayıt silinmiş olabilir.'); return; }
+
+        const isSecond = (kind==='secondhand');
+        const col = isSecond ? 'secondhand_posts' : 'listings';
+        const snap = await getDoc(doc(db, col, id));
+        if(!snap.exists()){ showError('İlan bulunamadı','Belirtilen ID için kayıt yok.'); return; }
+        const x = snap.data();
+
+        // Sahip & kullanıcı profili
+        const ownerUid = pickOwnerUid(x);
+        let userData = {};
+        if (ownerUid){
+          try{
+            const uSnap = await getDoc(doc(db,'users', ownerUid));
+            if (uSnap.exists()) userData = uSnap.data();
+          }catch(e){ console.warn('owner fetch error', e); }
+        }
+        const ownerName   = fullNameFromUser(userData);
+        const ownerAvatar = userData?.photoURL || FALLBACK_AVATAR;
+
+        // Favori durumu
+        let isFavorite = false;
+        if (uid){
+          try{
+            const favDoc = await getDoc(doc(db,'users', uid, 'favorites', id));
+            isFavorite = favDoc.exists();
+          }catch(e){ console.warn('fav fetch error', e); }
+        }
+
+        // Görseller
+        const imgs = buildImageArray(x);
+
+        // Başlık/konum/fiyat
+        const title   = x.title || 'Başlıksız İlan';
+        const subtitle= [x.city, x.district].filter(Boolean).join(', ');
+        const price   = (typeof x.price==='number') ? TRYfmt.format(x.price) : '';
+        const created = x.createdAt ? tsToStr(x.createdAt) : '';
+
+        // Tür bazlı satırlar
+        let infoRows = [];
+        if (kind==='secondhand') infoRows = rowsSecondhand(x);
+        else if (kind==='roommate') infoRows = rowsRoommate(x);
+        else if (kind==='rental') infoRows = rowsRental(x);
+        else if (kind==='job') infoRows = rowsJob(x);
+
+        // Tüm alanlar (opsiyonel genişletilebilir)
+        const allRows = rowsAllFields(x);
+
+        // Harita (lat/lng varsa)
+        let mapHtml = '';
+        if (typeof x.lat==='number' && typeof x.lng==='number'){
+          const q = encodeURIComponent(`${x.lat},${x.lng}`);
+          mapHtml = `<iframe class="map-embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+                     src="https://www.google.com/maps?q=${q}&output=embed"></iframe>`;
+        }
+
+        // Görseller HTML
+        const imagesHtml = imgs.length
+          ? `
+            <div class="mb-4">
+              <div id="carouselExample" class="carousel slide" data-bs-ride="carousel">
+                <div class="carousel-inner">
+                  ${imgs.map((src,i)=>`
+                    <div class="carousel-item ${i===0?'active':''}">
+                      <img src="${src}" class="d-block w-100" alt="İlan görseli ${i+1}"
+                           onerror="this.src='https://via.placeholder.com/1000x420/f5f5f5/999999?text=G%C3%B6rsel+Y%C3%BCklenemedi'">
+                    </div>`).join('')}
+                </div>
+                ${imgs.length>1 ? `
+                  <button class="carousel-control-prev" type="button" data-bs-target="#carouselExample" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Önceki</span>
+                  </button>
+                  <button class="carousel-control-next" type="button" data-bs-target="#carouselExample" data-bs-slide="next">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Sonraki</span>
+                  </button>` : ``}
+              </div>
+            </div>`
+          : `
+            <div class="mb-4 text-center py-5 bg-light rounded">
+              <i class="fas fa-image fa-3x text-muted mb-3"></i>
+              <p class="text-muted">Görsel bulunmamaktadır</p>
+            </div>`;
+
+        // Özellik rozetleri
+        const featureHtml = featurePills(kind, x);
+
+        // Bilgi tabloları
+        const kv = (rows)=> rows.map(([k,v])=>`
+          <div class="label">${k}</div>
+          <div>${v||''}</div>
+        `).join('');
+
+        root.innerHTML = `
+          <div class="listing-container">
+            ${imagesHtml}
+
+            <div class="listing-header">
+              <div class="d-flex justify-content-between align-items-start gap-3">
+                <div class="flex-grow-1">
+                  <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="badge text-bg-secondary">${kind.toUpperCase()}</span>
+                  </div>
+                  <h1 class="h3 mb-1">${title}</h1>
+                  <div class="meta">
+                    <i class="fas fa-map-marker-alt me-1"></i>${subtitle || 'Konum belirtilmemiş'}
+                    ${created ? ` • <i class="fa-regular fa-clock ms-1 me-1"></i>${created}` : ''}
+                  </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  ${price ? `<div class="price-tag">${price}</div>` : ''}
+                  ${uid ? `
+                    <button id="favBtn" class="btn ${isFavorite ? 'btn-warning' : 'btn-outline-warning'} favorite-btn" title="Favorilere ekle">
+                      <i class="fas ${isFavorite ? 'fa-star' : 'far fa-star'}"></i>
+                    </button>` : ``}
+                </div>
+              </div>
+              ${featureHtml ? `<div class="mt-3 d-flex flex-wrap gap-2">${featureHtml}</div>` : ``}
+            </div>
+
+            <div class="listing-content">
+
+              <div class="mb-4">
+                <h5 class="section-title">Açıklama</h5>
+                <p class="fs-6">${x.description || 'Açıklama bulunmamaktadır.'}</p>
+              </div>
+
+              ${infoRows.length ? `
+                <div class="mb-4">
+                  <h5 class="section-title">İlan Bilgileri</h5>
+                  <div class="kv">${kv(infoRows)}</div>
+                </div>` : ``}
+
+              ${mapHtml ? `
+                <div class="mb-4">
+                  <h5 class="section-title">Konum</h5>
+                  ${mapHtml}
+                </div>` : ``}
+
+              ${allRows.length ? `
+                <div class="mb-4">
+                  <div class="d-flex align-items-center justify-content-between">
+                    <h5 class="section-title mb-0">Tüm Alanlar</h5>
+                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#allFields">
+                      Göster / Gizle
+                    </button>
+                  </div>
+                  <div id="allFields" class="collapse mt-3">
+                    <div class="kv">${kv(allRows)}</div>
+                  </div>
+                </div>` : ``}
+
+              <div class="mb-4">
+                <h5 class="section-title">İlan Sahibi</h5>
+                <div class="owner-card card">
+                  <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                      <img src="${ownerAvatar}" class="owner-avatar" alt="İlan sahibi"
+                           onerror="this.src='${FALLBACK_AVATAR}'">
+                      <div class="flex-grow-1">
+                        <div class="d-flex align-items-center gap-2">
+                          <h6 class="mb-0">${ownerName}</h6>
+                          ${userData?.verified ? '<i class="fa-solid fa-circle-check text-primary" title="Doğrulanmış"></i>' : ''}
+                        </div>
+                        <div class="meta mt-1">
+                          ${userData?.email ? `<div><i class="fa-regular fa-envelope me-1"></i>${userData.email}</div>` : ``}
+                          ${userData?.phone ? `<div><i class="fa-solid fa-phone me-1"></i>${userData.phone}</div>` : ``}
+                          ${userData?.about ? `<div class="mt-1">${userData.about}</div>` : ``}
+                          ${userData?.joinedAt ? `<div><i class="fa-regular fa-calendar me-1"></i>Üyelik: ${tsToStr(userData.joinedAt)}</div>` : ``}
+                        </div>
+                      </div>
+                      ${uid && ownerUid && uid !== ownerUid ? `
+                        <div class="d-flex flex-column gap-2">
+                          <a href="chat.html?uid=${encodeURIComponent(ownerUid)}" class="btn btn-primary">
+                            <i class="fas fa-comment me-2"></i> Mesaj Gönder
+                          </a>
+                          <a href="profile.html?uid=${encodeURIComponent(ownerUid)}" class="btn btn-outline-primary">
+                            <i class="fa-regular fa-id-card me-2"></i> Profili Gör
+                          </a>
+                        </div>` : `
+                        <!-- SADECE BU KISIM DEĞİŞTİ: Her durumda Profili Gör bağlantısı açık -->
+                        <div class="d-flex flex-column gap-2">
+                          <button class="btn btn-outline-secondary" disabled>
+                            <i class="fas fa-comment-slash me-2"></i> Mesaj Gönderilemez
+                          </button>
+                          <a href="profile.html?uid=${encodeURIComponent(ownerUid)}" class="btn btn-outline-primary">
+                            <i class="fa-regular fa-id-card me-2"></i> Profili Gör
+                          </a>
+                        </div>`}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              ${!uid ? `
+                <div class="alert alert-info text-center">
+                  <p class="mb-2">Mesaj göndermek için giriş yapmalısınız</p>
+                  <a href="login.html" class="btn btn-primary btn-sm">Giriş Yap</a>
+                </div>` : ``}
+
+            </div>
+          </div>
+        `;
+
+        // Favori toggle
+        if (uid){
+          const favBtn = document.getElementById('favBtn');
+          if (favBtn){
+            favBtn.addEventListener('click', async ()=>{
+              try{
+                if (isFavorite){
+                  await deleteDoc(doc(db,'users', uid, 'favorites', id));
+                  favBtn.classList.remove('btn-warning'); favBtn.classList.add('btn-outline-warning');
+                  favBtn.innerHTML = '<i class="far fa-star"></i>'; isFavorite=false;
+                }else{
+                  await setDoc(doc(db,'users', uid, 'favorites', id), {
+                    listingId: id, type: isSecond ? 'secondhand' : 'listings', addedAt: serverTimestamp()
+                  });
+                  favBtn.classList.remove('btn-outline-warning'); favBtn.classList.add('btn-warning');
+                  favBtn.innerHTML = '<i class="fas fa-star"></i>'; isFavorite=true;
+                }
+              }catch(e){ console.error(e); alert('İşlem başarısız'); }
+            });
+          }
+        }
+
+        if (imgs.length>1){
+          new bootstrap.Carousel(document.getElementById('carouselExample'));
+        }
+      }catch(e){
+        console.error('İlan yüklenirken hata:', e);
+        showError('İlan yüklenirken bir hata oluştu','Lütfen daha sonra tekrar deneyin.');
+      }
+    }
+
+    onAuthStateChanged(auth, (u)=>{ uid = u?.uid || null; loadDetail(); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Dashboard – Ev Arkadaşım</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Stil -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    :root {
+      --primary-color: #4e73df;
+      --secondary-color: #6f42c1;
+      --accent-color: #36b9cc;
+      --light-color: #f8f9fc;
+      --dark-color: #5a5c69;
+      --bg: #f6f7fb;
+      --imgH-sm: 180px;
+      --imgH-md: 200px;
+      --imgH-lg: 220px;
+      --imgH-xxl: 240px;
+    }
+    
+    html, body { height: 100%; }
+    body { 
+      background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f5 100%);
+      min-height: 100dvh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    
+    main.container-xxl { padding-left: 12px; padding-right: 12px; }
+
+    /* Kart görselleri farklı ekranlarda aynı oranı korusun */
+    .card-img-top { 
+      object-fit: cover; 
+      height: var(--imgH-sm);
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+    }
+    
+    @media (min-width:576px){ .card-img-top{ height:var(--imgH-md) } }
+    @media (min-width:992px){ .card-img-top{ height:var(--imgH-lg) } }
+    @media (min-width:1400px){ .card-img-top{ height:var(--imgH-xxl) } }
+
+    .favorite-btn { color: #dc3545; }
+    .muted { opacity: .75; }
+
+    /* Yüklenirken iskelet */
+    .skeleton {
+      background: linear-gradient(90deg, #eee 25%, #f5f5f5 37%, #eee 63%);
+      background-size: 400% 100%;
+      animation: sh 1.2s ease-in-out infinite;
+      border-radius: 8px;
+    }
+    
+    @keyframes sh { 
+      0% { background-position: 100% 50%; } 
+      100% { background-position: 0 50%; } 
+    }
+
+    /* Yeni Stiller */
+    .welcome-section {
+      background: white;
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+      margin-bottom: 1.5rem;
+    }
+    
+    .section-header {
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      color: white;
+      border-radius: 12px;
+      padding: 0.75rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    
+    .card {
+      border-radius: 12px;
+      border: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+    }
+    
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+    
+    .card-footer {
+      border-bottom-left-radius: 12px !important;
+      border-bottom-right-radius: 12px !important;
+    }
+    
+    .welcome-text {
+      color: #4a5568;
+      font-size: 1.1rem;
+    }
+    
+    .user-name {
+      color: var(--primary-color);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div id="appNav"></div>
+
+  <main class="container-xxl py-4">
+    <!-- Karşılama -->
+    <section class="welcome-section">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="pe-2">
+          <h1 class="h4 mb-2">Hoş geldin, <span id="helloName" class="user-name">-</span> 👋</h1>
+          <div class="welcome-text">Bugün neler yapmak istersin?</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- En yeni ilanlar -->
+    <section class="mb-4">
+      <div class="section-header d-flex justify-content-between align-items-center">
+        <h2 class="h5 m-0"><i class="fas fa-home me-2"></i>En Yeni İlanlar</h2>
+        <a class="small text-white" href="search.html">Tümünü Gör <i class="fas fa-arrow-right ms-1"></i></a>
+      </div>
+      <div id="listingsRow" class="row g-3"></div>
+      <div id="listingsEmpty" class="text-center text-muted mt-4 py-4 d-none">
+        <i class="fas fa-home fs-1 mb-3 d-block text-muted"></i>
+        <p>Henüz ilan bulunmamaktadır.</p>
+        <a href="secondhand-post.html" class="btn btn-primary mt-2">İlk İlanı Sen Ver</a>
+      </div>
+    </section>
+
+    <!-- 2. El akışı -->
+    <section class="mb-4">
+      <div class="section-header d-flex justify-content-between align-items-center">
+        <h2 class="h5 m-0"><i class="fas fa-couch me-2"></i>2. El – Son Eklenenler</h2>
+        <a class="small text-white" href="my-secondhand.html">Benim İlanlarım <i class="fas fa-arrow-right ms-1"></i></a>
+      </div>
+      <div id="secondhandRow" class="row g-3"></div>
+      <div id="secondhandEmpty" class="text-center text-muted mt-4 py-4 d-none">
+        <i class="fas fa-couch fs-1 mb-3 d-block text-muted"></i>
+        <p>Henüz 2. el ilanı bulunmamaktadır.</p>
+        <a href="secondhand-post.html" class="btn btn-primary mt-2">İlk İlanı Sen Ver</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Vendor -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Firebase + App -->
+  <script type="module" src="js/firebase-init.js"></script>
+  <script type="module" src="js/nav.js"></script>
+  <script type="module" src="js/auth-guard.js"></script>
+
+  <!-- Dashboard Mantığı -->
+  <script type="module">
+    import { auth, db } from './js/firebase-init.js';
+    import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js';
+    import {
+      collection, query, orderBy, limit, onSnapshot, doc, getDoc,
+      setDoc, deleteDoc, serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js';
+
+    const helloName = document.getElementById('helloName');
+    const $ = s => document.querySelector(s);
+    function el(t,c){ const e=document.createElement(t); if(c) e.className=c; return e; }
+    function fmtTRY(v){ return (typeof v==='number') ? new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY'}).format(v) : ''; }
+    function ownerOf(d){ return d.ownerUid || d.createdBy || d.ownerId || d.userId || d.uid || null; }
+    function ownerNameOf(d){ return d.ownerName || d.username || d.owner || null; }
+    function locationText(d){
+      const bits = [];
+      if (d.city) bits.push(d.city);
+      if (d.district || d.semt) bits.push(d.district || d.semt);
+      if (typeof d.price === 'number') bits.push(fmtTRY(d.price));
+      return bits.join(' • ');
+    }
+    function skeletonRow(rowSel, n=8){
+      const row = $(rowSel); row.innerHTML='';
+      for(let i=0;i<n;i++){
+        const col=el('div','col-12 col-sm-6 col-lg-4 col-xxl-3');
+        col.innerHTML = `
+          <div class="card h-100">
+            <div class="card-img-top skeleton"></div>
+            <div class="card-body">
+              <div class="skeleton" style="height:18px;width:70%;border-radius:6px;margin-bottom:10px"></div>
+              <div class="skeleton" style="height:14px;width:50%;border-radius:6px"></div>
+            </div>
+          </div>`;
+        row.appendChild(col);
+      }
+    }
+
+    // ---- TEK NOKTA: Her ihtimalden görseli bul
+    function getImageSrc(d, id){
+      // Diziler
+      if (Array.isArray(d?.images) && d.images.length && typeof d.images[0] === 'string') return d.images[0];
+      if (Array.isArray(d?.photos) && d.photos.length) return d.photos[0];
+      if (Array.isArray(d?.imageUrls) && d.imageUrls.length) return d.imageUrls[0];
+      if (Array.isArray(d?.imagesUrls) && d.imagesUrls.length) return d.imagesUrls[0];
+      if (Array.isArray(d?.media) && d.media[0]?.url) return d.media[0].url;
+
+      // Tekil alanlar
+      const cands = [d?.cover, d?.photoURL, d?.imageURL, d?.image, d?.thumbnailURL];
+      for (const c of cands){ if (typeof c === 'string' && c) return c; }
+
+      // Son çare: her doc için farklı bir seed ile rastgele
+      return `https://picsum.photos/seed/${encodeURIComponent(id)}/800/600`;
+    }
+
+    async function makeCard(d, id, type, currentUser){
+      const isSecond = (type === 'secondhand_posts');
+      const isListing = (type === 'listings');
+
+      const col = el('div','col-12 col-sm-6 col-lg-4 col-xxl-3');
+      const card = el('div','card h-100');
+
+      const img  = el('img','card-img-top');
+      img.loading = 'lazy';
+      img.src = getImageSrc(d, id);
+      img.alt = d.title || 'İlan';
+      card.appendChild(img);
+
+      const body = el('div','card-body');
+      const h = el('h3','h6 mb-1 text-truncate'); h.textContent = d.title || '(Başlık yok)'; body.appendChild(h);
+      const meta = el('div','text-muted mb-2 small'); meta.textContent = locationText(d); body.appendChild(meta);
+
+      // ---- Footer Butonları
+      const footer = el('div','card-footer bg-white d-flex flex-wrap gap-2');
+
+      // Sahip kontrolü
+      const isOwner = currentUser && ownerOf(d) === currentUser.uid;
+      
+      // Detay butonu - TÜM ilanlar için (kendi ilanları hariç)
+      if (!isOwner) {
+        const detail = el('a','btn btn-sm btn-primary flex-grow-1');
+        detail.innerHTML = '<i class="fas fa-info-circle me-1"></i> Detay';
+        
+        // Hangi sayfaya yönlendireceğimize ilan tipine göre karar ver
+        if (isListing) {
+          detail.href = `listing-detail.html?id=${encodeURIComponent(id)}`;
+        } else if (isSecond) {
+          detail.href = `secondhand-detail.html?id=${encodeURIComponent(id)}`;
+        }
+        
+        footer.appendChild(detail);
+      } else if (isSecond) {
+        // Kendi 2. el ilanlarımız için Düzenle butonu
+        const edit = el('a','btn btn-sm btn-primary flex-grow-1');
+        edit.innerHTML = '<i class="fas fa-edit me-1"></i> Düzenle';
+        edit.href = `secondhand-edit.html?id=${encodeURIComponent(id)}`;
+        footer.appendChild(edit);
+      }
+
+      // Mesaj Gönder (sahibine)
+      const ownerUid = ownerOf(d);
+      const msg = el('a','btn btn-sm btn-outline-primary flex-grow-1');
+      msg.innerHTML = '<i class="fas fa-comment me-1"></i> Mesaj';
+      if (!ownerUid || (currentUser && ownerUid === currentUser.uid)) {
+        msg.classList.add('disabled'); msg.title = 'Kendi ilanınız'; msg.href = '#';
+      } else {
+        msg.href = `chat.html?uid=${encodeURIComponent(ownerUid)}`;
+      }
+      footer.appendChild(msg);
+
+      // Favori (kalp)
+      const fav = el('button','btn btn-sm btn-outline-danger favorite-btn');
+      fav.innerHTML = '<i class="far fa-heart"></i>';
+      if (currentUser){
+        const favRef = doc(db, 'users', currentUser.uid, 'favorites', id);
+        try{
+          const snap = await getDoc(favRef);
+          if (snap.exists()){ fav.innerHTML='<i class="fas fa-heart"></i>'; fav.classList.add('active'); }
+        }catch{}
+        fav.addEventListener('click', async ()=>{
+          try{
+            if (fav.classList.contains('active')){
+              await deleteDoc(favRef);
+              fav.innerHTML='<i class="far fa-heart"></i>'; fav.classList.remove('active');
+            } else {
+              await setDoc(favRef, { listingId:id, type, addedAt: serverTimestamp() });
+              fav.innerHTML='<i class="fas fa-heart"></i>'; fav.classList.add('active');
+            }
+          }catch(e){ console.error('fav err',e); }
+        });
+      } else {
+        fav.disabled = true;
+      }
+      footer.appendChild(fav);
+
+      // Sahip adı (küçük)
+      const ownerLine = el('div','px-3 pb-2 pt-2 muted small');
+      const ownerN = ownerNameOf(d);
+      if (ownerN) ownerLine.textContent = 'İlan sahibi: ' + ownerN;
+
+      card.append(body, footer, ownerLine);
+      col.appendChild(card);
+      return col;
+    }
+
+    function liveSection({colName, rowSel, emptySel, orderField='createdAt'}, currentUser){
+      const row = $(rowSel);
+      const empty = $(emptySel);
+      skeletonRow(rowSel);
+
+      const qRef = query(collection(db, colName), orderBy(orderField,'desc'), limit(16));
+      return onSnapshot(qRef, async snap=>{
+        row.innerHTML='';
+        if (snap.empty){ empty?.classList.remove('d-none'); return; }
+        empty?.classList.add('d-none');
+        for (const docSnap of snap.docs){
+          const card = await makeCard(docSnap.data(), docSnap.id, colName, currentUser);
+          row.appendChild(card);
+        }
+      }, err=>{
+        console.error('[dashboard] onSnapshot', colName, err);
+        row.innerHTML = '<div class="col-12 text-danger text-center py-3">Yüklenemedi.</div>';
+      });
+    }
+
+    // Başlat
+    let unsub1=null, unsub2=null;
+    onAuthStateChanged(auth, user=>{
+      if(!user) return;
+      helloName.textContent = user.displayName || (user.email? user.email.split('@')[0] : 'kullanıcı');
+
+      unsub1 && unsub1(); unsub2 && unsub2();
+      unsub1 = liveSection({colName:'listings', rowSel:'#listingsRow',   emptySel:'#listingsEmpty'},   user);
+      unsub2 = liveSection({colName:'secondhand_posts', rowSel:'#secondhandRow', emptySel:'#secondhandEmpty'}, user);
+    });
+  </script>
+</body>
+</html>

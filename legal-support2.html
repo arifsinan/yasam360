@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hukuki Destek - Ev Arkadaşım</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --grad: linear-gradient(135deg, #6ea8fe 0%, #9b8bff 50%, #ff7ac3 100%);
+            --chip: #eef2ff;
+            --chip-text: #2b3a67;
+            --card-shadow: 0 12px 30px rgba(20, 31, 56, .08);
+            --section-spacing: 1.5rem;
+        }
+        
+        body {
+            background-color: #f6f8fb;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        
+        .wrap {
+            max-width: 1120px;
+            padding: 1rem;
+            margin: 0 auto;
+        }
+        
+        .hero {
+            background: var(--grad);
+            color: #fff;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(24, 30, 60, .14);
+            margin-top: 1rem;
+        }
+        
+        .chip {
+            display: inline-block;
+            background: var(--chip);
+            color: var(--chip-text);
+            border-radius: 999px;
+            padding: .25rem .6rem;
+            font-size: .8rem;
+            font-weight: 500;
+        }
+        
+        .card {
+            border: 0;
+            border-radius: 16px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: var(--section-spacing);
+            overflow: hidden;
+        }
+        
+        .card-header {
+            background: rgba(110, 168, 254, 0.08);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            padding: 1.25rem 1.5rem;
+        }
+        
+        .card-body {
+            padding: 1.5rem;
+        }
+        
+        .section-title {
+            font-weight: 600;
+            color: #2b3a67;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-label {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: #2b3a67;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            border: 1px solid #dee2e6;
+            transition: all 0.2s ease;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0 0 0 3px rgba(110, 168, 254, 0.25);
+            border-color: #6ea8fe;
+        }
+        
+        .rule-group, .clause-group {
+            border: 1px dashed rgba(0, 0, 0, .15);
+            border-radius: 12px;
+            padding: 16px;
+            background: rgba(238, 242, 255, 0.3);
+        }
+        
+        .sticky-actions {
+            position: sticky;
+            bottom: 12px;
+            z-index: 5;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 1rem;
+            border-radius: 12px;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+            margin-top: 1rem;
+        }
+        
+        .btn {
+            border-radius: 8px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-primary {
+            background: #6ea8fe;
+            border-color: #6ea8fe;
+        }
+        
+        .btn-primary:hover {
+            background: #5a96e8;
+            border-color: #5a96e8;
+            transform: translateY(-2px);
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        #printArea {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            color: #000;
+            padding: 32px;
+            line-height: 1.6;
+            font-size: 15px;
+        }
+        
+        #printArea h2 {
+            font-size: 22px;
+            margin-bottom: 16px;
+            text-align: center;
+            color: #2b3a67;
+        }
+        
+        .alert-box {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            max-width: 350px;
+        }
+        
+        .form-check {
+            margin-bottom: 0.5rem;
+        }
+        
+        .help-text {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-top: 0.5rem;
+        }
+        
+        .required-field::after {
+            content: "*";
+            color: red;
+            margin-left: 4px;
+        }
+        
+        @media (max-width: 768px) {
+            .wrap {
+                padding: 0.5rem;
+            }
+            
+            .card-body {
+                padding: 1rem;
+            }
+            
+            .hero {
+                padding: 1.5rem;
+            }
+            
+            .btn {
+                width: 100%;
+                margin-bottom: 0.5rem;
+            }
+            
+            .btn-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="bi bi-house-heart"></i> Ev Arkadaşım
+            </a>
+        </div>
+    </nav>
+
+    <main class="wrap">
+        <!-- ÜST: Hukuki Destek Al (Avukata Soru) -->
+        <header class="hero d-flex flex-wrap align-items-center gap-3 justify-content-between">
+            <div>
+                <div class="chip mb-2"><i class="bi bi-shield-check me-1"></i> Resmi – Hukuki Destek</div>
+                <h1 class="h4 m-0">Hukuki Destek Al • Avukata Soru Sor</h1>
+                <div class="opacity-75 small">Sorunuz uzman ekibe iletilir. İletişim bilgileriniz gizlilikle korunur.</div>
+            </div>
+            <a class="btn btn-outline-light" href="dashboard.html"><i class="bi bi-house"></i> Ana Sayfa</a>
+        </header>
+
+        <div class="alert-box" id="alertBox"></div>
+
+        <section class="card">
+            <div class="card-header">
+                <h2 class="h5 mb-0"><i class="bi bi-envelope-paper text-primary me-2"></i> Hukuki Destek Al (Avukata Soru)</h2>
+            </div>
+            <div class="card-body">
+                <form id="askForm" class="row g-3" novalidate>
+                    <div class="col-12 col-lg-6">
+                        <label class="form-label required-field">Konu</label>
+                        <input id="qSubject" class="form-control" required placeholder="Örn: Depozito iadesi / fesih bildirimi" autocomplete="off">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label required-field">Sorunuz / Olayın Özeti</label>
+                        <textarea id="qBody" class="form-control" rows="6" required placeholder="Tarih, taraflar, belge/kanıt var mı, ne talep ediyorsunuz?"></textarea>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label required-field">Geri dönüş e‑posta</label>
+                        <input id="qEmail" type="email" class="form-control" required placeholder="mail@ornek.com">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label">Telefon (opsiyonel)</label>
+                        <input id="qPhone" class="form-control" placeholder="+90 5xx xxx xx xx">
+                    </div>
+                    <div class="col-12 d-grid d-sm-flex gap-2 sticky-actions">
+                        <button id="askSubmitBtn" type="button" class="btn btn-primary flex-grow-1">
+                            <i class="bi bi-send"></i> Gönder
+                        </button>
+                    </div>
+                </form>
+                <div class="help-text">Talebiniz platforma iletilir ve ekip tarafından admin paneli üzerinden takip edilir.</div>
+            </div>
+        </section>
+
+        <!-- Bölüm 2: Sözleşme Oluştur (Ön‑izleme + PDF) -->
+        <section class="card">
+            <div class="card-header">
+                <h2 class="h5 mb-0"><i class="bi bi-file-text text-primary me-2"></i> Ev Arkadaşlığı Sözleşmesi — Ön‑izleme & PDF</h2>
+            </div>
+            <div class="card-body">
+                <p class="help-text">Bu sözleşme <strong>iki (2) nüsha</strong> olarak düzenlenir ve <strong>taraflar arasında ıslak imza</strong> ile imzalanır. Aşağıdaki formu doldurarak metni üretin, ön‑izlemeyi açın ve PDF olarak indirin.</p>
+                <form id="docForm" class="row g-3" novalidate>
+                    <!-- Taraflar -->
+                    <div class="col-12">
+                        <h6 class="section-title">Taraflar</h6>
+                    </div>
+                    <div class="col-lg-6">
+                        <label class="form-label required-field">Taraf 1 — Ad Soyad</label>
+                        <input id="p1Name" class="form-control" required placeholder="Ad Soyad">
+                    </div>
+                    <div class="col-lg-6">
+                        <label class="form-label">Taraf 1 — TCKN (ops.)</label>
+                        <input id="p1Id" class="form-control" placeholder="TCKN">
+                    </div>
+                    <div class="col-lg-6">
+                        <label class="form-label required-field">Taraf 2 — Ad Soyad</label>
+                        <input id="p2Name" class="form-control" required placeholder="Ad Soyad">
+                    </div>
+                    <div class="col-lg-6">
+                        <label class="form-label">Taraf 2 — TCKN (ops.)</label>
+                        <input id="p2Id" class="form-control" placeholder="TCKN">
+                    </div>
+                    
+                    <!-- Konut -->
+                    <div class="col-12">
+                        <h6 class="section-title">Konut</h6>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label required-field">Adres</label>
+                        <input id="addr" class="form-control" required placeholder="Mahalle, Cadde, No, Daire, İlçe, İl">
+                    </div>
+                    
+                    <!-- Süre -->
+                    <div class="col-12">
+                        <h6 class="section-title">Süre</h6>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label required-field">Başlangıç Tarihi</label>
+                        <input id="startDate" type="date" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Bitiş Türü</label>
+                        <select id="termType" class="form-select">
+                            <option value="belirsiz">Belirsiz süreli</option>
+                            <option value="sabit">Sabit süreli (bitiş tarihi gir)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-none" id="endDateWrap">
+                        <label class="form-label">Bitiş Tarihi</label>
+                        <input id="endDate" type="date" class="form-control" inputmode="none">
+                    </div>
+
+                    <!-- Maddeleri Dahil Et (Her madde seçilebilir) -->
+                    <div class="col-12">
+                        <h6 class="section-title">Maddeleri Dahil Et</h6>
+                    </div>
+                    <div class="col-12 clause-group">
+                        <div class="row g-2">
+                            <div class="col-md-6 col-lg-4">
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_def" checked><label class="form-check-label" for="c_def">Tanımlar ve Yorum</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_scope" checked><label class="form-check-label" for="c_scope">Konu ve Kapsam</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_term" checked><label class="form-check-label" for="c_term">Süre</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_use" checked><label class="form-check-label" for="c_use">Konutun Kullanımı</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_finance" checked><label class="form-check-label" for="c_finance">Mali Hükümler</label></div>
+                            </div>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_deposit" checked><label class="form-check-label" for="c_deposit">Depozitonun İadesi</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_keys" checked><label class="form-check-label" for="c_keys">Anahtar ve Güvenlik</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_privacy" checked><label class="form-check-label" for="c_privacy">Mahremiyet ve Kişisel Eşya</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_rules" checked><label class="form-check-label" for="c_rules">Kurallar (alt seçimler aşağıda)</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_payments" checked><label class="form-check-label" for="c_payments">Ödeme Esasları</label></div>
+                            </div>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_repair" checked><label class="form-check-label" for="c_repair">Hasar, Ayıp ve Bakım</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_insurance" checked><label class="form-check-label" for="c_insurance">Sigorta</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_energy" checked><label class="form-check-label" for="c_energy">Enerji ve Tasarruf</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_kvkk" checked><label class="form-check-label" for="c_kvkk">Bilgi Güvenliği ve KVKK</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_noticeclause" checked><label class="form-check-label" for="c_noticeclause">İhtar ve Tebligat</label></div>
+                            </div>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_force" checked><label class="form-check-label" for="c_force">Mücbir Sebep</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_law" checked><label class="form-check-label" for="c_law">Uyulacak Mevzuat</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_termination" checked><label class="form-check-label" for="c_termination">Fesih</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_dispute" checked><label class="form-check-label" for="c_dispute">Uyuşmazlık Çözümü</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="c_execution" checked><label class="form-check-label" for="c_execution">Yürürlük ve Nüsha</label></div>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="selectAllClauses">Tümünü Seç</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-1" id="deselectAllClauses">Tümünü Kaldır</button>
+                        </div>
+                    </div>
+
+                    <!-- Kurallar (alt seçimler) -->
+                    <div class="col-12">
+                        <h6 class="section-title">Kurallar (Alt hükümler)</h6>
+                    </div>
+                    <div class="col-12 rule-group">
+                        <div class="row g-2">
+                            <div class="col-lg-6">
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="ruleGuests" checked><label class="form-check-label" for="ruleGuests">Misafir bildirim + ortak alanlara saygı.</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="ruleQuiet" checked><label class="form-check-label" for="ruleQuiet">Sessizlik 22:00–08:00.</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="ruleClean" checked><label class="form-check-label" for="ruleClean">Haftalık temizlik planı (dönüşümlü).</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="ruleNoSmoke" checked><label class="form-check-label" for="ruleNoSmoke">İçeride sigara yok (balkon/terasta).</label></div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="rulePets"><label class="form-check-label" for="rulePets">Evcil hayvan kabulü (sorumluluk sahibinde).</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="ruleShare" checked><label class="form-check-label" for="ruleShare">Ortak eşyalar makul kullanım + koruma.</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="ruleSublet" checked><label class="form-check-label" for="ruleSublet">Alt kira/devir yazılı rıza olmadan yasak.</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" id="ruleNotice" checked><label class="form-check-label" for="ruleNotice">Fesih bildirimi ≥ 30 gün önce.</label></div>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="selectAllRules">Tümünü Seç</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-1" id="deselectAllRules">Tümünü Kaldır</button>
+                        </div>
+                    </div>
+
+                    <!-- Uyuşmazlık -->
+                    <div class="col-12">
+                        <h6 class="section-title">Uyuşmazlık</h6>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Yetkili Mahkeme</label>
+                        <select id="court" class="form-select">
+                            <option>Tarafların yerleşim yeri Sulh Hukuk Mahkemeleri</option>
+                            <option>İstanbul (Anadolu) Sulh Hukuk Mahkemeleri</option>
+                            <option>İstanbul (Çağlayan) Sulh Hukuk Mahkemeleri</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Aksiyonlar -->
+                    <div class="col-12 d-grid d-sm-flex gap-2 sticky-actions">
+                        <button id="previewBtn" type="button" class="btn btn-outline-primary flex-grow-1"><i class="bi bi-eye"></i> Ön‑izleme</button>
+                        <button id="pdfBtn" type="button" class="btn btn-primary">
+                            <span class="txt"><i class="bi bi-file-earmark-pdf"></i> PDF İndir</span>
+                            <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Ön‑izleme Modal -->
+        <div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="bi bi-eye"></i> Sözleşme Ön‑izleme</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="printArea"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-primary" id="modalPdfBtn" type="button"><i class="bi bi-file-earmark-pdf"></i> PDF İndir</button>
+                        <button class="btn btn-outline-secondary" data-bs-dismiss="modal" type="button">Kapat</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <p class="small text-muted mt-3">Uyarı: Bu metin genel niteliktedir. Somut durumlar için avukata danışın. Sözleşme <strong>iki nüsha</strong> düzenlenir ve <strong>ıslak imza</strong> ile imzalanır.</p>
+    </main>
+
+    <!-- Vendorlar -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- Firebase Config -->
+    <script>
+        window.FIREBASE_CONFIG = {
+            apiKey: "AIzaSyC6zRlPrroiJVtUeyVrsjbiLX3uGxON3xM",
+            authDomain: "evarkadasimm-ffe30.firebaseapp.com",
+            projectId: "evarkadasimm-ffe30",
+            storageBucket: "evarkadasimm-ffe30.firebasestorage.app",
+            messagingSenderId: "235925863199",
+            appId: "1:235925863199:web:5952de4a006b312c150e2a",
+            measurementId: "G-GF47Y49CZH"
+        };
+    </script>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        const cfg = window.FIREBASE_CONFIG;
+        const app = initializeApp(cfg);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        let currentUid = null;
+        onAuthStateChanged(auth, (u) => currentUid = u?.uid || null);
+
+        function tinyAlert(type, msg){
+            const box = document.getElementById('alertBox');
+            if (!box) { alert(msg); return; }
+            box.innerHTML = '<div class="alert alert-'+type+' alert-dismissible fade show" role="alert">'+
+                msg+'<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button></div>';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const $ = (s) => document.querySelector(s);
+            const $$ = (s) => document.querySelectorAll(s);
+            const alertBox = $('#alertBox');
+            const previewModal = new bootstrap.Modal($('#previewModal'));
+
+            // Tarih için bugünün tarihini varsayılan yap
+            const today = new Date();
+            const formattedDate = today.toISOString().split('T')[0];
+            $('#startDate').value = formattedDate;
+
+            function showAlert(type, msg, timeout = 3500) {
+                alertBox.innerHTML = `
+                    <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                        ${msg}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `;
+                if (timeout) {
+                    setTimeout(() => {
+                        const alert = $('.alert');
+                        if (alert) alert.remove();
+                    }, timeout);
+                }
+            }
+
+            // Hukuki Destek Formu Gönderimi
+            const askSubmitBtn = $('#askSubmitBtn');
+            
+            askSubmitBtn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                
+                const subject = ($('#qSubject')?.value || '').trim();
+                const question = ($('#qBody')?.value || '').trim();
+                const email = ($('#qEmail')?.value || '').trim();
+                const phone = ($('#qPhone')?.value || '').trim();
+
+                if (!subject || !question || !email) {
+                    showAlert('warning','Lütfen zorunlu alanları doldurun (konu, soru ve e-posta).');
+                    return;
+                }
+
+                try {
+                    await addDoc(collection(db, 'legal_support'), {
+                        userId: currentUid,
+                        userEmail: email,
+                        phone: phone || null,
+                        subject: subject,
+                        question: question,
+                        to: 'admin',
+                        status: 'open',
+                        createdAt: serverTimestamp()
+                    });
+                    
+                    $('#askForm').reset();
+                    showAlert('success','Talebiniz alındı! En kısa sürede dönüş yapılacaktır.');
+                } catch (err) {
+                    console.error('Hukuki destek kaydetme hatası:', err);
+                    showAlert('danger','Bir hata oluştu. Lütfen daha sonra tekrar deneyin.');
+                }
+            });
+
+            /* ---------------- Süre alanı + takvim ---------------- */
+            const termType = $('#termType');
+            const endDateWrap = $('#endDateWrap');
+            const startDate = $('#startDate');
+            const endDate = $('#endDate');
+
+            function ensureEndDateMinAndValue() {
+                if (startDate.value) {
+                    endDate.min = startDate.value;
+                    if (!endDate.value || endDate.value < startDate.value) {
+                        endDate.value = startDate.value;
+                    }
+                }
+            }
+
+            function openDatePickerIfPossible(input) {
+                if (typeof input?.showPicker === 'function') setTimeout(() => input.showPicker(), 0);
+                else input?.focus();
+            }
+
+            function syncEndDateVisibility() {
+                const sabit = termType.value === 'sabit';
+                endDateWrap.classList.toggle('d-none', !sabit);
+                if (sabit) {
+                    ensureEndDateMinAndValue();
+                    openDatePickerIfPossible(endDate);
+                }
+            }
+
+            syncEndDateVisibility();
+            termType.addEventListener('change', syncEndDateVisibility);
+            startDate.addEventListener('change', () => {
+                ensureEndDateMinAndValue();
+                if (termType.value === 'sabit') openDatePickerIfPossible(endDate);
+            });
+
+            /* ---------------- Toplu seçim butonları ---------------- */
+            $('#selectAllRules').addEventListener('click', () => {
+                $$('.rule-group input[type="checkbox"]').forEach(cb => cb.checked = true);
+            });
+            
+            $('#deselectAllRules').addEventListener('click', () => {
+                $$('.rule-group input[type="checkbox"]').forEach(cb => cb.checked = false);
+            });
+            
+            $('#selectAllClauses').addEventListener('click', () => {
+                $$('.clause-group input[type="checkbox"]').forEach(cb => cb.checked = true);
+            });
+            
+            $('#deselectAllClauses').addEventListener('click', () => {
+                $$('.clause-group input[type="checkbox"]').forEach(cb => cb.checked = false);
+            });
+
+            /* ---------------- Sözleşme Metni Üretici ---------------- */
+            function addIf(arr, id, html) {
+                if ($(`#${id}`)?.checked) arr.push(html);
+            }
+
+            function buildContract() {
+                const p1Name = $('#p1Name').value.trim();
+                const p1Id = $('#p1Id').value.trim();
+                const p2Name = $('#p2Name').value.trim();
+                const p2Id = $('#p2Id').value.trim();
+                const addr = $('#addr').value.trim();
+                const start = $('#startDate').value;
+                const end = $('#endDate').value;
+                const tType = $('#termType').value;
+                const court = $('#court').value;
+
+                const termTxt = (tType === 'sabit') ?
+                    `Süre: Sabit süreli olup ${start} tarihinde başlar ve ${end || '___'} tarihinde kendiliğinden sona erer.` :
+                    `Süre: Belirsiz süreli olup ${start} tarihinde yürürlüğe girer; yazılı fesih bildirimi ile sona erdirilebilir.`;
+
+                const items = [];
+                addIf(items, 'c_def', `<li><strong>Tanımlar ve Yorum</strong><br>“Taraf(lar)” ${p1Name} ve ${p2Name}’yi; “Konut” yukarıda adresi yazılı taşınmazı ifade eder. Hükümlerin yorumunda dürüstlük ve makul kişi standardı esas alınır.</li>`);
+                addIf(items, 'c_scope', `<li><strong>Konu ve Kapsam</strong><br>Taraflar, Konut’ta ev arkadaşlığı usulü birlikte yaşam ve ortak kullanım/masraf paylaşımına ilişkin koşulları düzenler.</li>`);
+                addIf(items, 'c_term', `<li><strong>Süre</strong><br>${termTxt}</li>`);
+                addIf(items, 'c_use', `<li><strong>Konutun Kullanımı</strong><br>Konut yalnızca konut amaçlı kullanılır; mesleki/ticari faaliyet yürütülmez. Ortak alanların düzenine uyulur.</li>`);
+                addIf(items, 'c_finance', `<li><strong>Mali Hükümler</strong><br>Aylık kira payı taraflarca ayrıca kararlaştırılacaktır. Depozito alınmayabilir; alınırsa iade koşulları aşağıda belirtilmiştir.</li>`);
+                addIf(items, 'c_deposit', `<li><strong>Depozitonun İadesi</strong><br>Depozito (varsa) sözleşme sonunda, olası hasar ve borçlar düşüldükten sonra 14 gün içinde iade edilir.</li>`);
+                addIf(items, 'c_keys', `<li><strong>Anahtar ve Güvenlik</strong><br>Anahtarların kaybı veya çoğaltılması yasaktır. Güvenlik tedbirleri alınır, kapılar kilitlenir.</li>`);
+                addIf(items, 'c_privacy', `<li><strong>Mahremiyet ve Kişisel Eşya</strong><br>Kişisel eşya ve alanlara saygı gösterilir; izinsiz kullanım yasaktır.</li>`);
+                if ($('#c_rules')?.checked) {
+                    const rules = [];
+                    if ($('#ruleGuests')?.checked) rules.push('Misafir ağırlama: Önceden bilgi verilir, ortak alanlara saygı gösterilir.');
+                    if ($('#ruleQuiet')?.checked) rules.push('Sessiz saatler: 22:00–08:00 arası gürültü yapılmaz.');
+                    if ($('#ruleClean')?.checked) rules.push('Temizlik: Haftalık dönüşümlü temizlik planına uyulur.');
+                    if ($('#ruleNoSmoke')?.checked) rules.push('Sigara: İç mekanda içilmez; balkon/terasta içilebilir.');
+                    if ($('#rulePets')?.checked) rules.push('Evcil hayvan: Sorumluluk sahibinde olmak kaydıyla izinlidir.');
+                    if ($('#ruleShare')?.checked) rules.push('Ortak eşya: Makul kullanım ve koruma esastır.');
+                    if ($('#ruleSublet')?.checked) rules.push('Alt kira/devir: Yazılı rıza olmadan yasak.');
+                    if ($('#ruleNotice')?.checked) rules.push('Fesih bildirimi: En az 30 gün önceden yapılır.');
+                    items.push(`<li><strong>Kurallar</strong><br><ul>${rules.map(r => `<li>${r}</li>`).join('')}</ul></li>`);
+                }
+                addIf(items, 'c_payments', `<li><strong>Ödeme Esasları</strong><br>Faturalar (elektrik, su, doğalgaz, internet vb.) eşit veya ayrıca kararlaştırılan oranda paylaşılır. Ödemeler zamanında yapılır.</li>`);
+                addIf(items, 'c_repair', `<li><strong>Hasar, Ayıp ve Bakım</strong><br>Kusurlu kullanımdan kaynaklanan hasarlar sorumlu tarafça karşılanır. Olağan aşınma ve yıpranma dışındaki hasarlar bildirilir.</li>`);
+                addIf(items, 'c_insurance', `<li><strong>Sigorta</strong><br>Zorunlu deprem sigortası (DASK) ve isteğe bağlı içerik sigortası yapılması tavsiye edilir.</li>`);
+                addIf(items, 'c_energy', `<li><strong>Enerji ve Tasarruf</strong><br>Enerji ve su tasarrufuna özen gösterilir; gereksiz kullanımdan kaçınılır.</li>`);
+                addIf(items, 'c_kvkk', `<li><strong>Bilgi Güvenliği ve KVKK</strong><br>Kişisel veriler yalnızca sözleşme amaçlı işlenir; gizlilik korunur.</li>`);
+                addIf(items, 'c_noticeclause', `<li><strong>İhtar ve Tebligat</strong><br>Bildirimler yazılı olarak (e-posta, mesaj, iadeli taahhütlü posta) yapılır.</li>`);
+                addIf(items, 'c_force', `<li><strong>Mücbir Sebep</strong><br>Yangın, deprem, sel, salgın gibi durumlarda taraflar sözleşmeyi askıya alabilir veya feshedebilir.</li>`);
+                addIf(items, 'c_law', `<li><strong>Uyulacak Mevzuat</strong><br>Bu sözleşme Türk Borçlar Kanunu ve ilgili mevzuata tabidir.</li>`);
+                addIf(items, 'c_termination', `<li><strong>Fesih</strong><br>Taraflar, haklı sebeple veya önceden bildirim şartıyla (en az 30 gün) sözleşmeyi feshedebilir.</li>`);
+                addIf(items, 'c_dispute', `<li><strong>Uyuşmazlık Çözümü</strong><br>Uyuşmazlık halinde önce dostane çözüm aranır; olmazsa ${court} yetkilidir.</li>`);
+                addIf(items, 'c_execution', `<li><strong>Yürürlük ve Nüsha</strong><br>Bu sözleşme iki nüsha olarak düzenlenmiş, taraflarca okunup imzalanmıştır.</li>`);
+
+                const html = `
+                    <h2>EV ARKADAŞLIĞI SÖZLEŞMESİ</h2>
+                    <p><strong>Taraflar:</strong></p>
+                    <p><strong>Taraf 1:</strong> ${p1Name || '___'} ${p1Id ? `(TCKN: ${p1Id})` : ''}</p>
+                    <p><strong>Taraf 2:</strong> ${p2Name || '___'} ${p2Id ? `(TCKN: ${p2Id})` : ''}</p>
+                    <p><strong>Konut:</strong> ${addr || '___'}</p>
+                    <p><strong>Başlangıç Tarihi:</strong> ${start || '___'}</p>
+                    ${tType === 'sabit' ? `<p><strong>Bitiş Tarihi:</strong> ${end || '___'}</p>` : ''}
+                    <p>Taraflar yukarıda belirtilen Konut’ta birlikte yaşamak ve ortak masrafları paylaşmak üzere aşağıdaki hükümlerde anlaşmışlardır:</p>
+                    <ol>
+                        ${items.join('')}
+                    </ol>
+                    <p style="margin-top: 2rem;"><strong>İmza Alanları</strong></p>
+                    <table style="width: 100%; margin-top: 1rem;">
+                        <tr>
+                            <td style="width: 50%; text-align: center; padding-top: 60px;">
+                                <hr style="width: 80%; margin: 0 auto;">
+                                <p>${p1Name || 'Taraf 1'}</p>
+                            </td>
+                            <td style="width: 50%; text-align: center; padding-top: 60px;">
+                                <hr style="width: 80%; margin: 0 auto;">
+                                <p>${p2Name || 'Taraf 2'}</p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="width: 50%; text-align: center; padding-top: 40px;">
+                                <p>Tarih: _________</p>
+                            </td>
+                            <td style="width: 50%; text-align: center; padding-top: 40px;">
+                                <p>Tarih: _________</p>
+                            </td>
+                        </tr>
+                    </table>
+                    <p style="margin-top: 2rem; font-size: 0.9em; text-align: center;">
+                        <em>Bu sözleşme iki nüsha olarak düzenlenmiş, taraflarca okunup imzalanmıştır.</em>
+                    </p>
+                `;
+                return html;
+            }
+
+            /* ---------------- Ön‑izleme ve PDF ---------------- */
+            const previewBtn = $('#previewBtn');
+            const pdfBtn = $('#pdfBtn');
+            const modalPdfBtn = $('#modalPdfBtn');
+            const printArea = $('#printArea');
+
+            previewBtn.addEventListener('click', () => {
+                const p1Name = $('#p1Name').value.trim();
+                const p2Name = $('#p2Name').value.trim();
+                if (!p1Name || !p2Name) {
+                    showAlert('warning', 'Lütfen tarafların adını girin.');
+                    return;
+                }
+                printArea.innerHTML = buildContract();
+                previewModal.show();
+            });
+
+            // Basit PDF İndirme Fonksiyonu (HTML2Canvas ve jsPDF yerine)
+            function downloadPdf() {
+                const p1Name = $('#p1Name').value.trim();
+                const p2Name = $('#p2Name').value.trim();
+                if (!p1Name || !p2Name) {
+                    showAlert('warning', 'Lütfen tarafların adını girin.');
+                    return;
+                }
+
+                // Spinner'ı göster
+                const spinner = pdfBtn.querySelector('.spinner-border');
+                const text = pdfBtn.querySelector('.txt');
+                spinner.classList.remove('d-none');
+                text.textContent = ' PDF Hazırlanıyor...';
+                pdfBtn.disabled = true;
+
+                try {
+                    // Basit bir PDF oluşturma yaklaşımı
+                    const contractHtml = buildContract();
+                    const printWindow = window.open('', '_blank');
+                    printWindow.document.write(`
+                        <!DOCTYPE html>
+                        <html>
+                        <head>
+                            <title>Ev Arkadaşlığı Sözleşmesi</title>
+                            <style>
+                                body { font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; }
+                                h2 { text-align: center; margin-bottom: 20px; }
+                                ol { margin-left: 20px; }
+                                li { margin-bottom: 10px; }
+                                table { width: 100%; margin-top: 40px; }
+                                hr { width: 80%; }
+                            </style>
+                        </head>
+                        <body>
+                            ${contractHtml}
+                        </body>
+                        </html>
+                    `);
+                    
+                    printWindow.document.close();
+                    
+                    // Yazdırma diyaloğunu aç (kullanıcı PDF olarak kaydedebilir)
+                    setTimeout(() => {
+                        printWindow.print();
+                        
+                        // Spinner'ı gizle ve butonu eski haline getir
+                        spinner.classList.add('d-none');
+                        text.textContent = ' PDF İndir';
+                        text.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> PDF İndir';
+                        pdfBtn.disabled = false;
+                    }, 500);
+                    
+                } catch (err) {
+                    console.error('PDF oluşturma hatası:', err);
+                    showAlert('danger', 'PDF oluşturulurken bir hata oluştu. Lütfen sayfayı yazdır seçeneğini kullanın.');
+                    
+                    // Spinner'ı gizle ve butonu eski haline getir
+                    spinner.classList.add('d-none');
+                    text.textContent = ' PDF İndir';
+                    text.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> PDF İndir';
+                    pdfBtn.disabled = false;
+                }
+            }
+
+            // Butonlara olay dinleyicileri ekle
+            pdfBtn.addEventListener('click', downloadPdf);
+            modalPdfBtn.addEventListener('click', () => {
+                downloadPdf();
+                previewModal.hide();
+            });
+        });
+    </script>
+</body>
+</html>

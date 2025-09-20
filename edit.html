@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>İlan Düzenle</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+
+  <style>
+    :root{ --chip:#eef2ff; --chip-text:#2b3a67; }
+    .chip{ background:var(--chip); color:var(--chip-text); padding:.25rem .6rem; border-radius:999px; font-size:.8rem; }
+    .drop{ border:2px dashed rgba(0,0,0,.15); border-radius:14px; background:#fff; padding:14px; text-align:center; transition:.2s; }
+    .drop.drag{ background:#f0f7ff; border-color:#7aa6ff }
+    .thumb-grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap:12px; }
+    .thumb{ position:relative; border:1px solid rgba(0,0,0,.08); border-radius:12px; overflow:hidden; background:#fff; }
+    .thumb img{ width:100%; height:120px; object-fit:cover; display:block; }
+    .thumb .bar{ position:absolute; left:0; right:0; bottom:0; height:6px; background:rgba(0,0,0,.06) }
+    .thumb .bar > div{ height:100%; width:0%; background:#0d6efd; transition:width .2s }
+    .thumb .close{ position:absolute; top:6px; right:6px; border:0; border-radius:999px; width:30px; height:30px; background:rgba(0,0,0,.55); color:#fff; display:flex; align-items:center; justify-content:center; }
+    .thumb .badge-cover{ position:absolute; left:6px; top:6px; background:#ffd43b; color:#111; border-radius:999px; font-size:.75rem; padding:.2rem .45rem; }
+    .thumb .replace{ position:absolute; left:6px; bottom:8px; border:0; border-radius:999px; background:rgba(13,110,253,.9); color:#fff; font-size:.85rem; padding:.25rem .5rem; display:flex; align-items:center; gap:.35rem; }
+    .thumb .replace i{ font-size: 1rem; }
+    .type-box{ border:1px dashed rgba(0,0,0,.15); border-radius:12px; padding:10px; background:#fafbff; }
+  </style>
+</head>
+<body>
+  <div id="appNav"></div>
+
+  <div class="container py-4" style="max-width:820px">
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <h1 class="h4 mb-0">İlan Düzenle</h1>
+      <span id="typeChip" class="chip">—</span>
+    </div>
+    <div id="alertBox" class="alert d-none" role="alert"></div>
+
+    <form id="form" class="row g-3" novalidate>
+      <!-- Tür bilgisi (görüntüleme) -->
+      <div class="col-12">
+        <div class="type-box small text-muted">
+          Tür: <span id="typeLabel" class="fw-semibold">—</span>
+          <span class="ms-2">(secondhand / roommate / rental / job)</span>
+        </div>
+      </div>
+
+      <!-- Ortak alanlar -->
+      <div class="col-12">
+        <label class="form-label">Başlık</label>
+        <input id="title" class="form-control" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Şehir</label>
+        <input id="city" class="form-control" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">İlçe</label>
+        <input id="district" class="form-control">
+      </div>
+      <div class="col-12">
+        <label class="form-label">Açıklama</label>
+        <textarea id="description" class="form-control" rows="4"></textarea>
+      </div>
+
+      <!-- Tür spesifik alanlar -->
+      <div id="secondhandFields" class="col-12 d-none">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Fiyat (₺)</label>
+            <input id="sh_price" type="number" class="form-control" min="0" step="1">
+          </div>
+        </div>
+      </div>
+
+      <div id="roommateFields" class="col-12 d-none">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Bütçe (₺)</label>
+            <input id="rm_budget" type="number" class="form-control" min="0" step="1">
+          </div>
+        </div>
+      </div>
+
+      <div id="rentalFields" class="col-12 d-none">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Oda / Tip</label>
+            <input id="re_rooms" class="form-control" placeholder="2+1, 3+1 veya tip">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Kira (₺)</label>
+            <input id="re_price" type="number" class="form-control" min="0" step="1">
+          </div>
+        </div>
+      </div>
+
+      <div id="jobFields" class="col-12 d-none">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Rol</label>
+            <select id="job_role" class="form-select">
+              <option value="seeker">İş Arayan</option>
+              <option value="employer">İş Veren</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Ücret (₺)</label>
+            <input id="job_pay" type="number" class="form-control" min="0" step="1" placeholder="Saatlik / günlük / proje">
+          </div>
+        </div>
+      </div>
+
+      <!-- Fotoğraflar -->
+      <div class="col-12">
+        <label class="form-label d-flex align-items-center gap-2">
+          <i class="bi bi-images"></i> Fotoğraflar
+          <span class="text-muted small">(opsiyonel – en fazla 6, <strong>20MB/foto</strong>)</span>
+        </label>
+        <div id="drop" class="drop mb-2">
+          <div class="mb-2"><i class="bi bi-cloud-arrow-up" style="font-size:28px"></i></div>
+          <div class="mb-2">Yeni fotoğrafları buraya bırak ya da</div>
+          <div>
+            <input id="file" type="file" accept="image/*" multiple hidden>
+            <button id="pick" type="button" class="btn btn-sm btn-outline-primary">Dosya Seç</button>
+          </div>
+        </div>
+        <div id="thumbs" class="thumb-grid"></div>
+        <div class="form-text">İlk fotoğraf <strong>kapak</strong> olarak kaydedilir. Sıralamak için sürükle; kaldırmak için çarpıya bas.</div>
+      </div>
+
+      <div class="col-12 d-grid d-sm-flex gap-2">
+        <button class="btn btn-primary btn-lg flex-grow-1" id="saveBtn">
+          <span class="lbl"><i class="bi bi-check-circle me-1"></i> Kaydet</span>
+        </button>
+        <a class="btn btn-outline-secondary" href="my-secondhand.html">İlanlarıma Dön</a>
+      </div>
+    </form>
+
+    <div id="result" class="mt-3"></div>
+  </div>
+
+  <!-- Libs -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module" src="js/firebase-init.js"></script>
+  <script type="module" src="js/nav.js"></script>
+
+  <!-- App -->
+  <script type="module">
+    import { db, auth } from './js/firebase-init.js';
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
+    import {
+      doc, getDoc, updateDoc, serverTimestamp, collection
+    } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+    import {
+      getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject
+    } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-storage.js";
+
+    const $ = (s, r=document)=> r.querySelector(s);
+    const params = new URLSearchParams(location.search);
+    const id   = params.get('id');
+    let   kind = (params.get('kind')||'').toLowerCase() || null; // secondhand | roommate | rental | job
+
+    const alertBox = $('#alertBox');
+    const typeChip = $('#typeChip');
+    const typeLabel= $('#typeLabel');
+
+    function showAlert(type,msg,timeout=3500){
+      alertBox.className='alert alert-'+type;
+      alertBox.innerHTML = msg;
+      alertBox.classList.remove('d-none');
+      if (timeout) setTimeout(()=> alertBox.classList.add('d-none'), timeout);
+    }
+    function setBusy(v){
+      const btn = $('#saveBtn');
+      btn.disabled = v;
+      btn.querySelector('.lbl').innerHTML = v
+        ? '<span class="spinner-border spinner-border-sm me-2"></span> Kaydediliyor…'
+        : '<i class="bi bi-check-circle me-1"></i> Kaydet';
+    }
+    function toggleTypeUI(t){
+      typeChip.textContent = t || '—';
+      typeLabel.textContent= t || '—';
+      $('#secondhandFields').classList.toggle('d-none', t!=='secondhand');
+      $('#roommateFields').classList.toggle('d-none', t!=='roommate');
+      $('#rentalFields').classList.toggle('d-none',   t!=='rental');
+      $('#jobFields').classList.toggle('d-none',      t!=='job');
+    }
+
+    /* -------- Ortak uploader (secondhand vs listings klasörü) -------- */
+    function createUploader(baseFolder){
+      const storage = getStorage();
+      const MAX_FILES=6, MAX_MB=20, MAX_BYTES=MAX_MB*1024*1024;
+      const pickBtn = $('#pick'), fileInput = $('#file'), dropEl = $('#drop'), listEl = $('#thumbs');
+      const replaceInput = document.createElement('input'); replaceInput.type='file'; replaceInput.accept='image/*'; replaceInput.hidden=true; document.body.appendChild(replaceInput);
+      let replaceIndex = null;
+      const sessionId = Date.now().toString() + '_' + Math.floor(Math.random()*1e6);
+      const items = []; // {url?,file?,fullPath?,progress,state}
+
+      function seedExisting(urls=[]){ urls.forEach(u=> items.push({ url:u, progress:100, state:'done' })); render(); }
+
+      pickBtn.addEventListener('click', ()=> fileInput.click());
+      fileInput.addEventListener('change', e=> handleFiles(e.target.files));
+      ['dragenter','dragover'].forEach(ev=> dropEl.addEventListener(ev, e=>{ e.preventDefault(); e.stopPropagation(); dropEl.classList.add('drag'); }));
+      ['dragleave','drop'].forEach(ev=> dropEl.addEventListener(ev, e=>{ e.preventDefault(); e.stopPropagation(); dropEl.classList.remove('drag'); }));
+      dropEl.addEventListener('drop', e=> handleFiles(e.dataTransfer.files));
+      replaceInput.addEventListener('change', e=>{ const f = e.target.files?.[0]; if (f){ handleReplaceFile(replaceIndex, f); } replaceIndex=null; replaceInput.value=''; });
+
+      function handleFiles(fs){
+        const all = Array.from(fs||[]).filter(f=> f.type.startsWith('image/'));
+        if (!all.length) return;
+        const overs=[], ok=[];
+        for (const f of all){ (f.size>MAX_BYTES?overs:ok).push(f); }
+        if (overs.length) showAlert('warning', `>${MAX_MB}MB olanlar atlandı: ${overs.map(x=>x.name).join(', ')}`, 5000);
+        const room = MAX_FILES - items.length; if (room<=0){ showAlert('warning','Maksimum 6 fotoğraf.'); return; }
+        ok.slice(0, room).forEach(queueUpload);
+      }
+
+      function queueUpload(file){
+        const it = { file, progress:0, state:'uploading', url:null, fullPath:null };
+        items.push(it); render(); upload(it);
+      }
+      function upload(it){
+        const user = window.currentUser; if (!user){ showAlert('warning','Giriş gerekli.'); return; }
+        const safeName = (it.file.name || 'photo').replace(/[^\w\.\-]+/g,'_');
+        const path = `${baseFolder}/${user.uid}/${sessionId}/${Date.now()}_${safeName}`;
+        const task = uploadBytesResumable(ref(storage, path), it.file, { contentType: it.file.type });
+        task.on('state_changed', snap=>{
+          it.progress = Math.round(100*snap.bytesTransferred/snap.totalBytes); render();
+        }, err=>{
+          console.error(err); it.state='error'; render(); showAlert('danger','Yüklenemedi: '+(err?.code||err?.message||err));
+        }, async ()=>{
+          it.url = await getDownloadURL(task.snapshot.ref); it.fullPath = path; it.state='done'; it.progress=100; render();
+        });
+      }
+
+      function replaceAt(i){ replaceIndex=i; replaceInput.click(); }
+      function handleReplaceFile(i, file){
+        if (i==null || !file || !file.type.startsWith('image/')) return;
+        if (file.size>MAX_BYTES) { showAlert('warning', 'Foto çok büyük'); return; }
+        const it = items[i]; if (!it) return;
+        if (it.fullPath) deleteObject(ref(getStorage(), it.fullPath)).catch(()=>{});
+        items[i] = { file, progress:0, state:'uploading', url:null, fullPath:null };
+        render(); upload(items[i]);
+      }
+      function removeAt(i){
+        const it = items[i]; if (!it) return;
+        if (it.fullPath) deleteObject(ref(getStorage(), it.fullPath)).catch(()=>{});
+        items.splice(i,1); render();
+      }
+
+      // sürükle-bırak sıralama
+      let dragIndex=null;
+      listEl.addEventListener('dragstart', e=>{ const i=e.target?.closest?.('[data-i]')?.dataset?.i; if (i==null) return; dragIndex=Number(i); e.dataTransfer.effectAllowed='move'; });
+      listEl.addEventListener('dragover', e=>{ if (dragIndex==null) return; e.preventDefault(); const over=e.target?.closest?.('[data-i]'); if(!over) return; const oi=Number(over.dataset.i); if (oi===dragIndex) return; const moved=items.splice(dragIndex,1)[0]; items.splice(oi,0,moved); dragIndex=oi; render(); });
+      listEl.addEventListener('dragend', ()=> dragIndex=null);
+
+      function render(){
+        listEl.innerHTML='';
+        items.forEach((p,i)=>{
+          const card=document.createElement('div'); card.className='thumb'; card.setAttribute('data-i',i); card.draggable=true;
+          const img=document.createElement('img'); img.src=p.url || URL.createObjectURL(p.file); card.appendChild(img);
+          if(i===0){ const badge=document.createElement('div'); badge.className='badge-cover'; badge.textContent='Kapak'; card.appendChild(badge); }
+          const bar=document.createElement('div'); bar.className='bar'; const fill=document.createElement('div'); fill.style.width=(p.progress||0)+'%'; bar.appendChild(fill); card.appendChild(bar);
+          const x=document.createElement('button'); x.type='button'; x.className='close'; x.title='Kaldır'; x.innerHTML='<i class="bi bi-x-lg"></i>'; x.onclick=()=> removeAt(i); card.appendChild(x);
+          const r=document.createElement('button'); r.type='button'; r.className='replace'; r.title='Bu fotoğrafı değiştir'; r.innerHTML='<i class="bi bi-arrow-repeat"></i> Değiştir'; r.onclick=()=> replaceAt(i); card.appendChild(r);
+          listEl.appendChild(card);
+        });
+      }
+
+      return {
+        seedExisting: (urls)=>{ urls?.forEach(u=>items.push({url:u,progress:100,state:'done'})); render(); },
+        isUploading: ()=> items.some(p=> p.state==='uploading'),
+        getUrls: ()=> items.filter(p=> p.state==='done' || p.url).map(p=> p.url)
+      };
+    }
+
+    let uploader=null; window.currentUser=null; let currentType=null; let baseFolder='listings'; // default
+
+    function setType(t){
+      currentType = t;
+      toggleTypeUI(t);
+      baseFolder = (t==='secondhand') ? 'secondhand' : 'listings';
+    }
+
+    async function detectKindById(uid){
+      // Eğer kind paramı yoksa id ile tespit et
+      if (kind) return kind;
+      // Önce secondhand_posts
+      const sh = await getDoc(doc(db,'secondhand_posts', id));
+      if (sh.exists() && sh.data()?.ownerId === uid) return 'secondhand';
+      // Sonra listings
+      const li = await getDoc(doc(db,'listings', id));
+      if (li.exists() && li.data()?.ownerId === uid){
+        const t = (li.data().type||'').toLowerCase();
+        if (['roommate','rental','job'].includes(t)) return t;
+        return 'roommate'; // varsayılan
+      }
+      return null;
+    }
+
+    onAuthStateChanged(auth, async (u)=>{
+      window.currentUser = u || null;
+      if (!u){ showAlert('warning','Giriş gerekli'); return; }
+      if (!id){ showAlert('danger','Geçersiz bağlantı (id yok).'); return; }
+
+      try{
+        // Türü belirle
+        const detected = await detectKindById(u.uid);
+        if (!detected && !kind){ showAlert('danger','İlan bulunamadı veya yetkiniz yok.'); return; }
+        kind = kind || detected;
+        setType(kind);
+
+        // Belgeyi çek
+        const col = (kind==='secondhand') ? 'secondhand_posts' : 'listings';
+        const snap = await getDoc(doc(db, col, id));
+        if (!snap.exists()){ showAlert('danger','İlan bulunamadı'); return; }
+        const x = snap.data();
+        if (x.ownerId !== u.uid){ showAlert('danger','Yetkiniz yok'); return; }
+
+        // Ortak alanlar
+        $('#title').value = x.title || '';
+        $('#city').value  = x.city || '';
+        $('#district').value = x.district || '';
+        $('#description').value = x.description || '';
+
+        // Tür spesifik
+        if (kind==='secondhand'){
+          $('#secondhandFields').classList.remove('d-none');
+          $('#sh_price').value = (typeof x.price==='number') ? x.price : '';
+        }
+        if (kind==='roommate'){
+          $('#roommateFields').classList.remove('d-none');
+          $('#rm_budget').value = (typeof x.budget==='number') ? x.budget : '';
+        }
+        if (kind==='rental'){
+          $('#rentalFields').classList.remove('d-none');
+          $('#re_rooms').value = x.rooms || x.propertyType || '';
+          $('#re_price').value = (typeof x.price==='number') ? x.price : '';
+        }
+        if (kind==='job'){
+          $('#jobFields').classList.remove('d-none');
+          $('#job_role').value = (x.jobRole==='employer') ? 'employer' : 'seeker';
+          const pay = (x.gigPay!=null ? x.gigPay : x.ptPay);
+          $('#job_pay').value = (typeof pay==='number') ? pay : '';
+        }
+
+        // Görselleri seed et (images || photos || cover/coverUrl)
+        uploader = createUploader(baseFolder);
+        const imgs = Array.isArray(x.images) ? x.images
+                   : Array.isArray(x.photos) ? x.photos
+                   : (x.coverUrl ? [x.coverUrl] : (x.cover ? [x.cover] : []));
+        uploader.seedExisting(imgs);
+      }catch(err){
+        console.error(err);
+        showAlert('danger','Veri alınamadı: ' + (err?.message||err));
+      }
+    });
+
+    $('#form').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      if (!window.currentUser){ showAlert('warning','Giriş gerekli'); return; }
+      if (!uploader){ showAlert('danger','Yükleyici hazır değil.'); return; }
+      if (uploader.isUploading()){ showAlert('warning','Fotoğraflar yükleniyor, lütfen bekleyin.'); return; }
+
+      const title = $('#title').value.trim();
+      const city  = $('#city').value.trim();
+      if (!title || !city){ showAlert('warning','Başlık ve şehir zorunludur.'); return; }
+
+      const urls  = uploader.getUrls();
+      const cover = urls[0] || null;
+
+      // Ortak alanlar
+      const data = {
+        title,
+        city,
+        district: $('#district').value.trim() || null,
+        description: $('#description').value.trim() || null,
+        images: urls.length ? urls : null,
+        cover,
+        updatedAt: serverTimestamp()
+      };
+
+      // Tür spesifik alanlar
+      if (currentType==='secondhand'){
+        data.price = $('#sh_price').value ? Number($('#sh_price').value) : null;
+      }
+      if (currentType==='roommate'){
+        data.budget = $('#rm_budget').value ? Number($('#rm_budget').value) : null;
+      }
+      if (currentType==='rental'){
+        data.rooms = $('#re_rooms').value.trim() || null;
+        data.price = $('#re_price').value ? Number($('#re_price').value) : null;
+      }
+      if (currentType==='job'){
+        data.jobRole = $('#job_role').value === 'employer' ? 'employer' : 'seeker';
+        const pay = $('#job_pay').value ? Number($('#job_pay').value) : null;
+        data.ptPay = pay; data.gigPay = pay; // uyum için
+      }
+
+      try{
+        setBusy(true);
+        const col = (currentType==='secondhand') ? 'secondhand_posts' : 'listings';
+        await updateDoc(doc(db, col, id), data);
+        showAlert('success','Güncellendi.');
+        setTimeout(()=> location.href='my-secondhand.html', 700);
+      }catch(err){
+        console.error(err);
+        showAlert('danger','Kaydedilemedi: ' + (err?.code || err?.message || 'bilinmeyen hata'));
+      }finally{
+        setBusy(false);
+      }
+    });
+  </script>
+</body>
+</html>
